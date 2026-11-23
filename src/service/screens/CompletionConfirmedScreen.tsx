@@ -60,41 +60,41 @@ const CompletionConfirmedScreen = () => {
           <View className="flex-row justify-between py-2 border-b border-slate-100">
             <Text className="text-xs sm:text-[13px] text-slate-500">Gross Service Amount</Text>
             <Text className="text-xs sm:text-[13px] font-semibold text-slate-900">
-              ₹{job.grossAmount?.toLocaleString() || '1,500'}
+              ₹{(job.grossAmount ?? 0).toLocaleString()}
             </Text>
           </View>
 
           <View className="flex-row justify-between py-2 border-b border-slate-100">
             <Text className="text-xs sm:text-[13px] text-slate-500">Platform Commission (20%)</Text>
             <Text className="text-xs sm:text-[13px] font-semibold text-red-600">
-              - ₹{job.platformCommission?.toLocaleString() || '300'}
+              - ₹{(job.platformCommission ?? 0).toLocaleString()}
             </Text>
           </View>
 
           <View className="flex-row justify-between py-2 border-b border-slate-100">
             <Text className="text-xs sm:text-[13px] text-slate-500">Additional Charges</Text>
             <Text className="text-xs sm:text-[13px] font-semibold text-slate-900">
-              ₹{job.additionalCharges?.toLocaleString() || '500'}
+              ₹{(job.additionalCharges ?? 0).toLocaleString()}
             </Text>
           </View>
 
           <View className="flex-row justify-between py-2 border-b border-slate-100">
             <Text className="text-xs sm:text-[13px] text-slate-500">GST 18%</Text>
             <Text className="text-xs sm:text-[13px] font-semibold text-slate-900">
-              ₹{job.gstAmount?.toLocaleString() || '170'}
+              ₹{(job.gstAmount ?? 0).toLocaleString()}
             </Text>
           </View>
 
           <View className="flex-row justify-between py-3 my-1 border-t border-b border-slate-100">
             <Text className="text-xs sm:text-sm font-bold text-brand-green">Net Partner Earnings</Text>
             <Text className="text-sm sm:text-base font-extrabold text-brand-green">
-              ₹{job.netEarnings?.toLocaleString() || '1,870'}
+              ₹{(job.netEarnings ?? 0).toLocaleString()}
             </Text>
           </View>
 
           <View className="flex-row justify-between py-2 border-b border-slate-100">
             <Text className="text-xs text-slate-500">Completed</Text>
-            <Text className="text-xs font-semibold text-slate-800">{job.completedAt || 'Today • 11:15 AM'}</Text>
+            <Text className="text-xs font-semibold text-slate-800">{job.completedAt || 'Recently'}</Text>
           </View>
 
           <View className="flex-row justify-between pt-2">

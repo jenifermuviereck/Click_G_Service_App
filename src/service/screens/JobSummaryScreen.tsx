@@ -63,17 +63,16 @@ const JobSummaryScreen = () => {
         <View className="bg-white rounded-2xl border border-slate-200 p-4 mb-4 shadow-sm">
           <View className="flex-row justify-between py-1.5 border-b border-slate-100">
             <Text className="text-xs sm:text-[13px] text-slate-500">Customer</Text>
-            <Text className="text-xs sm:text-[13px] font-semibold text-slate-800">{job.customer || 'Rahul Mehta'}</Text>
+            <Text className="text-xs sm:text-[13px] font-semibold text-slate-800">{job.customer}</Text>
           </View>
 
           <View className="flex-row justify-between py-1.5 border-b border-slate-100">
             <Text className="text-xs sm:text-[13px] text-slate-500">Service area</Text>
-            <Text className="text-xs sm:text-[13px] font-semibold text-slate-800">{job.area || 'Indiranagar, Bengaluru'}</Text>
+            <Text className="text-xs sm:text-[13px] font-semibold text-slate-800">{job.area}</Text>
           </View>
 
           <Text className="text-xs text-slate-600 leading-5 pt-3">
-            {job.description ||
-              'Bedroom wall touch-up completed. Work checked and approved by the customer.'}
+            {job.description}
           </Text>
         </View>
 
@@ -82,21 +81,21 @@ const JobSummaryScreen = () => {
           <View className="flex-row justify-between py-1.5 border-b border-slate-100">
             <Text className="text-xs sm:text-[13px] text-slate-500">Gross Service Amount</Text>
             <Text className="text-xs sm:text-[13px] font-semibold text-slate-900">
-              ₹{job.grossAmount?.toLocaleString() || '4,000'}
+              ₹{(job.grossAmount ?? 0).toLocaleString()}
             </Text>
           </View>
 
           <View className="flex-row justify-between py-1.5 border-b border-slate-100">
             <Text className="text-xs sm:text-[13px] text-slate-500">Platform Commission (20%)</Text>
             <Text className="text-xs sm:text-[13px] font-semibold text-red-600">
-              - ₹{job.commission?.toLocaleString() || '800'}
+              - ₹{(job.commission ?? 0).toLocaleString()}
             </Text>
           </View>
 
           <View className="flex-row justify-between pt-3">
             <Text className="text-xs sm:text-sm font-bold text-brand-green">Net Partner Earnings</Text>
             <Text className="text-sm sm:text-base font-extrabold text-brand-green">
-              ₹{job.netEarnings?.toLocaleString() || '3,200'}
+              ₹{(job.netEarnings ?? 0).toLocaleString()}
             </Text>
           </View>
         </View>

@@ -3,13 +3,15 @@ import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import Icon from '../../components/Icon';
+import showNotification from '../../common/utils/notification';
 
 /**
- * Screen 03 - Trip Request Details
+ * Screen 1 (of 4-Screen Porter Journey) - Trip Request & Details
  * Shows:
+ *  - Estimated earnings & distance card (₹650, 18.6 km)
  *  - Full route breakdown with exact street addresses
- *  - Pickups in assigned order notice
- *  - Accept trip CTA
+ *  - Vehicle type (Tata Ace) & package count (17 packages)
+ *  - Direct Decline & Accept Trip CTAs
  */
 const TripRequestDetailsScreen: React.FC = () => {
   const navigation = useNavigation<any>();
@@ -45,6 +47,16 @@ const TripRequestDetailsScreen: React.FC = () => {
     },
   ];
 
+  const handleAccept = () => {
+    showNotification('Trip PT1025 accepted! Proceeding to pickup.', 'success');
+    navigation.navigate('ActiveTripOverview');
+  };
+
+  const handleDecline = () => {
+    showNotification('Trip request declined', 'info');
+    navigation.goBack();
+  };
+
   return (
     <SafeAreaView className="flex-1 bg-white" edges={['top', 'left', 'right']}>
       {/* Header */}
@@ -55,19 +67,34 @@ const TripRequestDetailsScreen: React.FC = () => {
           activeOpacity={0.7}>
           <Icon name="chevron-left" size={28} color="#1E293B" />
         </TouchableOpacity>
-        <Text className="text-base font-semibold text-slate-800">Trip details</Text>
+        <Text className="text-base font-semibold text-slate-800">Trip Request Details</Text>
       </View>
 
       <ScrollView className="flex-1 bg-slate-50 px-4 pt-4" showsVerticalScrollIndicator={false}>
         <Text className="text-2xl font-extrabold text-slate-900 leading-tight">
-          Your route at a glance
+          A new trip, ready for you
         </Text>
         <Text className="text-xs font-medium text-slate-500 mt-1">
-          PT1025 · 17 packages · Tata Ace
+          Booking PT1025 · Tata Ace · 17 packages
         </Text>
+
+        {/* Estimated Earnings Card */}
+        <View className="mt-4 bg-[#07522C] rounded-2xl p-4 flex-row items-center justify-between shadow-sm">
+          <View>
+            <Text className="text-xs font-medium text-emerald-200">Estimated earnings</Text>
+            <Text className="text-3xl font-extrabold text-white mt-0.5">₹650</Text>
+          </View>
+          <View className="items-end">
+            <View className="bg-emerald-900/70 px-3 py-1.5 rounded-full border border-emerald-700/50">
+              <Text className="text-xs font-semibold text-emerald-100">18.6 km total</Text>
+            </View>
+            <Text className="text-[11px] text-emerald-200 mt-1.5 font-medium">3 pickups · 1 drop</Text>
+          </View>
+        </View>
 
         {/* Route Card with Full Addresses */}
         <View className="mt-4 bg-white rounded-2xl p-4 border border-slate-100 shadow-sm">
+          <Text className="text-sm font-bold text-slate-800 mb-3.5">Assigned Stops</Text>
           <View className="relative">
             {detailedStops.map((stop, idx) => (
               <View key={stop.num} className="flex-row items-start mb-5 relative">
@@ -108,24 +135,28 @@ const TripRequestDetailsScreen: React.FC = () => {
         </View>
 
         {/* Notice text */}
-        <Text className="text-xs text-slate-400 text-center mt-3">
-          Pickups are completed in the assigned order.
+        <Text className="text-xs text-slate-400 text-center mt-3 mb-6">
+          Pickups are completed in the assigned sequence.
         </Text>
-
-        <View className="h-24" />
       </ScrollView>
 
-      {/* Sticky Bottom Actions */}
-      <View className="px-4 py-3 bg-white border-t border-slate-100">
-        <Text className="text-[11px] font-medium text-slate-400 text-center mb-2">
-          18.6 km · Estimated earnings ₹650
-        </Text>
-        <TouchableOpacity
-          className="w-full bg-[#07522C] py-3.5 rounded-xl items-center justify-center shadow-sm"
-          activeOpacity={0.85}
-          onPress={() => navigation.navigate('TripAccepted')}>
-          <Text className="text-base font-bold text-white tracking-wide">Accept trip</Text>
-        </TouchableOpacity>
+      {/* Sticky Bottom Actions: Decline / Accept */}
+      <View className="px-4 py-3 bg-white border-t border-slate-100 shadow-lg">
+        <View className="flex-row gap-3">
+          <TouchableOpacity
+            className="flex-1 border border-red-200 bg-red-50/70 py-3.5 rounded-xl items-center justify-center"
+            activeOpacity={0.75}
+            onPress={handleDecline}>
+            <Text className="text-sm font-bold text-red-600">Decline</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            className="flex-2 flex-[2] bg-[#07522C] py-3.5 rounded-xl items-center justify-center shadow-sm"
+            activeOpacity={0.85}
+            onPress={handleAccept}>
+            <Text className="text-base font-bold text-white tracking-wide">Accept trip</Text>
+          </TouchableOpacity>
+        </View>
       </View>
     </SafeAreaView>
   );

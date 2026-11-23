@@ -56,7 +56,7 @@ function mapBackendJobToServiceRequest(item: PersonJobDetail): ServiceRequest {
 
   const firstItem = item.booking?.items?.[0];
   const serviceName = firstItem?.serviceName || 'Service Request';
-  const price = firstItem?.totalPrice ? parseFloat(firstItem.totalPrice) : 1200;
+  const price = firstItem?.totalPrice ? parseFloat(firstItem.totalPrice) : 0;
 
   let status: ServiceRequest['status'] = 'new';
   if (
@@ -77,12 +77,12 @@ function mapBackendJobToServiceRequest(item: PersonJobDetail): ServiceRequest {
     id: item.id,
     bookingRef: item.jobNo || item.booking?.bookingNo || 'CG-JOB',
     category: serviceName,
-    distanceKm: '2.5 km',
-    scheduledTime: item.booking?.serviceDate || 'Today • Scheduled',
-    locationArea: address?.city || 'Bengaluru',
+    distanceKm: '—',
+    scheduledTime: item.booking?.serviceDate || 'Scheduled',
+    locationArea: address?.city || 'Customer Area',
     fullAddress,
     customerName,
-    customerPhone: item.booking?.customerPhoneMasked || '+91 98765 00000',
+    customerPhone: item.booking?.customerPhoneMasked || '',
     customerInitials,
     description: item.booking?.customerNotes || serviceName,
     estimatedEarnings: Math.round(price * 0.8),
@@ -131,30 +131,31 @@ export const JobProvider = ({ children }: { children: ReactNode }) => {
       // 1. Process Assigned requests
       let assignedTotal = 0;
       if (assignedRes.success && assignedRes.data?.items) {
-        if (assignedRes.data.items.length > 0) {
-          setRequests(assignedRes.data.items.map(mapBackendJobToServiceRequest));
-        }
+        setRequests(assignedRes.data.items.map(mapBackendJobToServiceRequest));
         assignedTotal = assignedRes.data.total ?? assignedRes.data.items.length;
+      } else {
+        setRequests([]);
       }
 
       // 2. Process Active / In-Progress jobs
       let activeTotal = 0;
-      if (activeRes.success && activeRes.data?.items) {
-        if (activeRes.data.items.length > 0) {
-          setActiveJob(mapBackendJobToServiceRequest(activeRes.data.items[0]));
-        }
+      if (activeRes.success && activeRes.data?.items && activeRes.data.items.length > 0) {
+        setActiveJob(mapBackendJobToServiceRequest(activeRes.data.items[0]));
         activeTotal = activeRes.data.total ?? activeRes.data.items.length;
+      } else {
+        setActiveJob(null);
       }
 
       // 3. Process Completed jobs & Shift summary
       let completedTotal = 0;
-      if (completedRes.success && completedRes.data?.items) {
-        if (completedRes.data.items.length > 0) {
-          setCompletedJobs(completedRes.data.items.map(mapBackendJobToServiceRequest));
-        }
+      if (completedRes.success && completedRes.data?.items && completedRes.data.items.length > 0) {
+        setCompletedJobs(completedRes.data.items.map(mapBackendJobToServiceRequest));
         completedTotal = completedRes.data.total ?? completedRes.data.items.length;
       } else if (attendanceRes.success && attendanceRes.data?.todaySummary) {
-        completedTotal = attendanceRes.data.todaySummary.totalJobsCompleted;
+        completedTotal = attendanceRes.data.todaySummary.totalJobsCompleted ?? 0;
+        setCompletedJobs([]);
+      } else {
+        setCompletedJobs([]);
       }
 
       // 4. Update aggregated metric counts

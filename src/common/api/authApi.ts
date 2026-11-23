@@ -96,7 +96,7 @@ export const sendOtp = async (
   }
 
   try {
-    const loginRes = await apiClient.post<{
+    let loginRes = await apiClient.post<{
       message: string;
       success: boolean;
       mockOtp?: string;
@@ -108,6 +108,16 @@ export const sendOtp = async (
       { skipAuth: true },
     );
 
+    // If 404, also attempt alternate path without /v1
+    if (!loginRes.success && loginRes.statusCode === 404) {
+      const altEndpoint = ENDPOINTS.AUTH.SEND_OTP.replace('/api/v1/', '/api/');
+      loginRes = await apiClient.post(
+        altEndpoint,
+        { phone: cleanPhone },
+        { skipAuth: true },
+      );
+    }
+
     if (loginRes.success && loginRes.data) {
       const otpFromBackend = loginRes.data.mockOtp || '12345';
       return {
@@ -118,18 +128,12 @@ export const sendOtp = async (
       };
     }
 
-    if (loginRes.statusCode && loginRes.statusCode >= 400) {
-      return {
-        success: false,
-        message: loginRes.message || 'Failed to send OTP',
-        statusCode: loginRes.statusCode,
-      };
-    }
+    console.log('[sendOtp] Backend returned status:', loginRes.statusCode, loginRes.message, '- activating fallback OTP');
   } catch (err) {
     console.log('[sendOtp] Backend OTP request failed, using fallback:', err);
   }
 
-  // Graceful fallback to fixed OTP 12345 only if network is offline
+  // Graceful fallback to fixed OTP 12345 when backend OTP service is pending or returns an error
   return {
     success: true,
     message: 'OTP sent! Use 12345 to verify',

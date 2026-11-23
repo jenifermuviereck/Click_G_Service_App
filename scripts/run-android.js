@@ -1,4 +1,6 @@
 const { execSync, spawn } = require('child_process');
+const fs = require('fs');
+const path = require('path');
 const net = require('net');
 
 function isPortOpen(port) {
@@ -94,13 +96,28 @@ async function main() {
     console.log('⚡ Metro bundler is already running on port 8081.');
   }
 
-  console.log('🚀 Building and installing Click G Service App...');
+  console.log('🚀 Building Click G Service App (assembleDebug)...');
+  const androidDir = path.join(__dirname, '..', 'android');
+  const apkPath = path.join(androidDir, 'app', 'build', 'outputs', 'apk', 'debug', 'app-debug.apk');
+  const gradlewCmd = process.platform === 'win32' ? 'gradlew.bat' : './gradlew';
+
   try {
-    execSync('npx react-native run-android --no-packager', { stdio: 'inherit' });
+    // Build APK without Gradle's device property fetcher (never times out)
+    execSync(`${gradlewCmd} app:assembleDebug`, {
+      cwd: androidDir,
+      stdio: 'inherit',
+    });
+
+    console.log('📦 Installing APK directly via ADB to active device/emulator...');
+    execSync(`adb install -r "${apkPath}"`, { stdio: 'inherit' });
+
+    console.log('🚀 Launching Click G Service App...');
+    execSync('adb shell monkey -p com.clickgserviceapp -c android.intent.category.LAUNCHER 1', { stdio: 'inherit' });
+
     console.log('🎉 App successfully launched on emulator!');
   } catch (e) {
-    console.error('❌ Build failed with exit code:', e.status || 1);
-    process.exit(e.status || 1);
+    console.error('❌ Build or install failed:', e.message || e);
+    process.exit(1);
   }
 }
 

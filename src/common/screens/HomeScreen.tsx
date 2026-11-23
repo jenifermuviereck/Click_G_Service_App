@@ -61,60 +61,35 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ hideBottomNav = false, onSwitch
 
   const partnerName = user?.name || 'Kumar';
 
-  // Metrics based on active module (Porter vs Service)
+  // Metrics based on active module (Porter vs Service) with icons matching dashboard design
   const metrics = isPorter
     ? [
-        { label: 'Assigned Orders', count: 10, route: 'TripRequest' },
-        { label: 'Accept/Reject', count: 5, route: 'TripRequest' },
-        { label: 'In Progress', count: 2, route: 'ActiveTripOverview' },
-        { label: 'Pending Orders', count: 2, route: 'ActiveTripOverview' },
-        { label: 'Completed', count: 1, route: 'TripCompleted' },
-        { label: 'Re Assigned Orders', count: 0, route: 'TripRequest' },
+        { label: 'Accept/Reject', count: 5, icon: 'thumbs-up-down', route: 'TripRequestDetails' },
+        { label: 'Assigned Orders', count: 10, icon: 'clipboard-text-outline', route: 'TripRequestDetails' },
+        { label: 'In Progress', count: 2, icon: 'circle-half-full', route: 'ActiveTripOverview' },
+        { label: 'Pending Orders', count: 2, icon: 'restore', route: 'ActiveTripOverview' },
+        { label: 'Completed', count: 1, icon: 'check-circle-outline', route: 'TripCompleted' },
+        { label: 'Re Assigned Orders', count: 0, icon: 'sync', route: 'TripRequestDetails' },
       ]
     : [
-        { label: 'Assigned Job', count: dashboardCounts.assigned || 10, route: 'AcceptRequest' },
-        { label: 'Accept/Reject', count: dashboardCounts.acceptReject || 5, route: 'AcceptRequest' },
-        { label: 'In Progress', count: dashboardCounts.inProgress || 2, route: 'ActiveJob' },
-        { label: 'Pending Job', count: dashboardCounts.pending || 2, route: 'AcceptRequest' },
-        { label: 'Completed Jobs', count: dashboardCounts.completed || 1, route: 'Earnings', tab: 'Earnings' },
-        { label: 'Re Assigned Job', count: dashboardCounts.reAssigned || 0, route: 'AcceptRequest' },
+        { label: 'Accept/Reject', count: dashboardCounts.acceptReject, icon: 'thumbs-up-down', route: 'AcceptRequest' },
+        { label: 'Assigned Orders', count: dashboardCounts.assigned, icon: 'clipboard-text-outline', route: 'AcceptRequest' },
+        { label: 'In Progress', count: dashboardCounts.inProgress, icon: 'circle-half-full', route: 'ActiveJob' },
+        { label: 'Pending Orders', count: dashboardCounts.pending, icon: 'restore', route: 'AcceptRequest' },
+        { label: 'Completed', count: dashboardCounts.completed, icon: 'check-circle-outline', route: 'Earnings', tab: 'Earnings' },
+        { label: 'Re Assigned Orders', count: dashboardCounts.reAssigned, icon: 'sync', route: 'AcceptRequest' },
       ];
 
   return (
     <SafeAreaView
       className="flex-1 bg-white"
       edges={hideBottomNav ? ['left', 'right'] : ['top', 'left', 'right']}>
-      {/* Top Header: Avatar + Greeting + Notification Bell (Matching Screenshot 4) */}
-      <View className="flex-row items-center justify-between px-5 py-3 bg-white border-b border-slate-100">
-        <View className="flex-row items-center flex-1 mr-3">
-          {/* User Avatar Circle */}
-          <TouchableOpacity
-            className="w-11 h-11 rounded-full bg-slate-200 border-2 border-emerald-100 items-center justify-center mr-3 overflow-hidden shadow-sm"
-            activeOpacity={0.8}
-            onPress={() => (onSwitchTab ? onSwitchTab('Profile') : navigation.navigate('Profile'))}>
-            {user?.avatarUrl ? (
-              <Image source={{ uri: user.avatarUrl }} className="w-full h-full" resizeMode="cover" />
-            ) : (
-              <Image
-                source={{ uri: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150' }}
-                className="w-full h-full"
-                resizeMode="cover"
-              />
-            )}
-          </TouchableOpacity>
+      {/* Top Header: Clean Greeting with discreet Notification Bell */}
+      <View className="flex-row items-center justify-between px-5 pt-3 pb-2 bg-white">
+        <Text className="text-2xl font-bold text-slate-900 tracking-tight">
+          {getGreeting()}, {partnerName}
+        </Text>
 
-          {/* Greeting Text */}
-          <View>
-            <Text className="text-base font-bold text-slate-900 tracking-tight">
-              {getGreeting()}, {partnerName}
-            </Text>
-            <Text className="text-[11px] font-medium text-slate-400">
-              {isPorter ? 'ClickG Porter Partner' : 'ClickG Service Specialist'}
-            </Text>
-          </View>
-        </View>
-
-        {/* Notification Bell */}
         <TouchableOpacity
           className="relative p-2 rounded-full bg-slate-50 border border-slate-100"
           activeOpacity={0.7}
@@ -131,27 +106,27 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ hideBottomNav = false, onSwitch
         contentContainerStyle={{ padding: 16, paddingBottom: 28 }}
         showsVerticalScrollIndicator={false}>
         
-        {/* Module Switcher (Service vs Porter) - Matching Screenshot 4 */}
-        <View className="flex-row gap-3 mb-4">
+        {/* Module Switcher (Service vs Porter) with Vertical Icon + Label */}
+        <View className="flex-row gap-3 mb-3.5">
           {/* Service Module Card */}
           <TouchableOpacity
-            className={`flex-1 flex-row items-center justify-center py-3.5 px-3 rounded-2xl border ${
+            className={`flex-1 flex-col items-center justify-center py-2.5 px-3 rounded-2xl border ${
               activeModule === 'service'
-                ? 'bg-brand-green border-brand-green shadow-sm'
+                ? 'bg-[#07522C] border-[#07522C] shadow-sm'
                 : 'bg-[#DDF0E6] border-[#D1EAD9]'
             }`}
             activeOpacity={0.85}
             onPress={() => setActiveModule('service')}>
-            <View className="mr-2">
+            <View className="mb-1 items-center justify-center">
               <Icon
                 name="hammer-wrench"
-                size={20}
+                size={24}
                 color={activeModule === 'service' ? '#FFFFFF' : '#07522C'}
               />
             </View>
             <Text
-              className={`text-sm font-bold ${
-                activeModule === 'service' ? 'text-white' : 'text-brand-green'
+              className={`text-xs font-bold ${
+                activeModule === 'service' ? 'text-white' : 'text-[#07522C]'
               }`}>
               Service
             </Text>
@@ -159,23 +134,23 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ hideBottomNav = false, onSwitch
 
           {/* Porter Module Card */}
           <TouchableOpacity
-            className={`flex-1 flex-row items-center justify-center py-3.5 px-3 rounded-2xl border ${
+            className={`flex-1 flex-col items-center justify-center py-2.5 px-3 rounded-2xl border ${
               activeModule === 'porter'
-                ? 'bg-brand-green border-brand-green shadow-sm'
+                ? 'bg-[#07522C] border-[#07522C] shadow-sm'
                 : 'bg-[#DDF0E6] border-[#D1EAD9]'
             }`}
             activeOpacity={0.85}
             onPress={() => setActiveModule('porter')}>
-            <View className="mr-2">
+            <View className="mb-1 items-center justify-center">
               <Icon
                 name="truck-fast"
-                size={20}
+                size={24}
                 color={activeModule === 'porter' ? '#FFFFFF' : '#07522C'}
               />
             </View>
             <Text
-              className={`text-sm font-bold ${
-                activeModule === 'porter' ? 'text-white' : 'text-brand-green'
+              className={`text-xs font-bold ${
+                activeModule === 'porter' ? 'text-white' : 'text-[#07522C]'
               }`}>
               Porter
             </Text>
@@ -183,94 +158,65 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ hideBottomNav = false, onSwitch
         </View>
 
         {/* Promotional Banner */}
-        <View className="w-full rounded-2xl overflow-hidden mb-4 shadow-sm bg-brand-green">
+        <View className="w-full rounded-2xl overflow-hidden mb-3.5 shadow-sm bg-brand-green">
           <Image
             source={homeBanner}
-            className="w-full h-36 sm:h-40"
+            className="w-full h-32 sm:h-36"
             resizeMode="cover"
           />
         </View>
 
-        {/* Offline / Online Availability Card (Matching Screenshot 4) */}
-        <View className="rounded-2xl border border-slate-200/80 bg-white p-4 mb-4 shadow-sm">
-          {/* Top Row: Icon + Title on left, Pill Badge on right */}
-          <View className="flex-row items-center justify-between mb-2.5">
+        {/* Controls Row: Offline/Online Availability Card + Date Dropdown side-by-side */}
+        <View className="flex-row items-center justify-between mb-4 z-50">
+          {/* Left: Offline/Online Availability Card */}
+          <View className="flex-1 flex-row items-center justify-between bg-white border border-slate-200/90 rounded-2xl px-3.5 py-2 mr-2.5 shadow-sm">
             <View className="flex-row items-center">
-              <View
-                className={`w-6 h-6 rounded-full items-center justify-center mr-2 border-2 ${
-                  isOnline
-                    ? 'border-emerald-300 bg-emerald-100'
-                    : 'border-red-300 bg-red-100'
-                }`}>
-                <View
-                  className={`w-2 h-2 rounded-full ${
-                    isOnline ? 'bg-brand-green' : 'bg-red-600'
-                  }`}
-                />
-              </View>
+              <Icon
+                name="record-circle-outline"
+                size={20}
+                color={isOnline ? '#07522C' : '#D92D20'}
+              />
               <Text
-                className={`text-base font-bold ${
-                  isOnline ? 'text-brand-green' : 'text-red-600'
+                className={`ml-2 text-sm font-bold ${
+                  isOnline ? 'text-brand-green' : 'text-red-500'
                 }`}>
                 {isOnline ? 'Online' : 'Offline'}
               </Text>
             </View>
-
-            <View
-              className={`px-3 py-1 rounded-full ${
-                isOnline ? 'bg-[#DDF0E6]' : 'bg-[#FEE4E2]'
-              }`}>
-              <Text
-                className={`text-xs font-bold ${
-                  isOnline ? 'text-brand-green' : 'text-red-700'
-                }`}>
-                {isOnline ? 'Available' : 'Not Available'}
-              </Text>
-            </View>
-          </View>
-
-          {/* Bottom Row: Explanatory Subtext on left, Native Toggle Switch on right */}
-          <View className="flex-row items-center justify-between">
-            <Text className="text-xs text-slate-500 font-medium flex-1 pr-2">
-              {isOnline
-                ? isPorter
-                  ? "You're online and ready for deliveries."
-                  : "You're online and ready for service jobs."
-                : "You're offline now"}
-            </Text>
 
             <Switch
               value={isOnline}
               onValueChange={toggleOnlineStatus}
               trackColor={{ false: '#FECDCA', true: '#C8E6D3' }}
               thumbColor={isOnline ? '#07522C' : '#D92D20'}
+              style={{ transform: [{ scaleX: 0.85 }, { scaleY: 0.85 }] }}
             />
           </View>
-        </View>
 
-        {/* Date Selector Dropdown (Matching Screenshot 4) */}
-        <View className="items-end mb-3.5 z-50">
-          <View className="relative w-28 sm:w-32 z-50">
+          {/* Right: Date Selector Dropdown */}
+          <View className="relative w-32 z-50">
             <TouchableOpacity
-              className={`flex-row items-center justify-between bg-white border border-slate-300 px-3 py-1.5 shadow-sm ${
-                periodDropdownOpen ? 'rounded-t-xl border-b-0' : 'rounded-xl'
+              className={`flex-row items-center justify-between bg-white border border-slate-200/90 px-3.5 py-2.5 shadow-sm ${
+                periodDropdownOpen ? 'rounded-t-2xl border-b-0' : 'rounded-2xl'
               }`}
               onPress={() => setPeriodDropdownOpen(!periodDropdownOpen)}
               activeOpacity={0.8}>
-              <Text className="text-xs font-semibold text-slate-700">{selectedPeriod}</Text>
+              <Text className="text-sm font-bold text-slate-800">{selectedPeriod}</Text>
               <Icon
                 name={periodDropdownOpen ? 'chevron-up' : 'chevron-down'}
-                size={16}
-                color="#475467"
+                size={18}
+                color="#334155"
               />
             </TouchableOpacity>
 
             {periodDropdownOpen && (
-              <View className="absolute top-[34px] left-0 right-0 bg-white border border-slate-300 border-t-0 rounded-b-xl shadow-md z-50">
+              <View
+                className="absolute top-[42px] left-0 right-0 bg-white border border-slate-200 border-t-0 rounded-b-2xl shadow-lg z-50 overflow-hidden"
+                style={{ elevation: 10 }}>
                 {periodOptions.map((opt, i) => (
                   <TouchableOpacity
                     key={opt}
-                    className={`px-3 py-2 ${
+                    className={`px-3.5 py-2.5 ${
                       i !== periodOptions.length - 1 ? 'border-b border-slate-100' : ''
                     }`}
                     onPress={() => {
@@ -292,12 +238,12 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ hideBottomNav = false, onSwitch
           </View>
         </View>
 
-        {/* 6 Grid Metrics (Matching Screenshot 4) */}
-        <View className="flex-row flex-wrap justify-between gap-y-3">
+        {/* 6 Grid Metrics with Icons */}
+        <View className="flex-row flex-wrap justify-between gap-y-3.5">
           {metrics.map(item => (
             <TouchableOpacity
               key={item.label}
-              className="w-[48%] bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm"
+              className="w-[48%] bg-white rounded-2xl border border-slate-200/90 p-3.5 shadow-sm"
               activeOpacity={0.7}
               onPress={() => {
                 if (item.tab && onSwitchTab) {
@@ -306,11 +252,16 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ hideBottomNav = false, onSwitch
                   navigation.navigate(item.route);
                 }
               }}>
-              <Text
-                className="text-xs font-medium text-slate-500 mb-1.5"
-                numberOfLines={2}>
-                {item.label}
-              </Text>
+              {/* Icon + Label Row */}
+              <View className="flex-row items-center mb-2.5">
+                <Icon name={item.icon} size={18} color="#334155" />
+                <Text
+                  className="text-xs font-semibold text-slate-700 ml-2 flex-1"
+                  numberOfLines={1}>
+                  {item.label}
+                </Text>
+              </View>
+              {/* Count */}
               <Text className="text-2xl font-black text-brand-green tracking-tight">
                 {item.count}
               </Text>

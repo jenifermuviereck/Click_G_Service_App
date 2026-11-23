@@ -1,19 +1,23 @@
-import React from 'react';
-import { View, Text, TouchableOpacity, Linking } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, TouchableOpacity, Linking, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import Icon from '../../components/Icon';
+import showNotification from '../../common/utils/notification';
 
 /**
- * Screen 15 - Navigation to Customer
+ * Screen 3 (of 4-Screen Porter Journey) - Customer Delivery & Handover
  * Shows:
- *  - Floating pill: 4.8 km · 14 min away
+ *  - Floating navigation pill: 4.8 km · 14 min away
  *  - Styled Vector Map to Usman Road, T. Nagar
  *  - Bottom floating final destination card (Dinesh Kumar, Navigate & Call)
- *  - Arrived at destination CTA
+ *  - Handover verification (Receiver OTP / Signature check)
+ *  - Direct Complete Delivery CTA (leads to TripCompletedScreen)
  */
 const NavigateToCustomerScreen: React.FC = () => {
   const navigation = useNavigation<any>();
+  const [receiverOtp, setReceiverOtp] = useState('8335');
+  const [signatureChecked, setSignatureChecked] = useState(true);
 
   const openGoogleMaps = () => {
     Linking.openURL('https://maps.google.com/?q=24,South+Usman+Road,T.+Nagar,Chennai').catch(() => {});
@@ -21,6 +25,15 @@ const NavigateToCustomerScreen: React.FC = () => {
 
   const handleCall = () => {
     Linking.openURL('tel:+919841067234').catch(() => {});
+  };
+
+  const handleCompleteDelivery = () => {
+    if (!receiverOtp) {
+      showNotification('Please enter delivery confirmation OTP', 'warning');
+      return;
+    }
+    showNotification('Delivery confirmed! Processing trip settlement.', 'success');
+    navigation.navigate('TripCompleted');
   };
 
   return (
@@ -33,7 +46,7 @@ const NavigateToCustomerScreen: React.FC = () => {
           activeOpacity={0.7}>
           <Icon name="chevron-left" size={28} color="#1E293B" />
         </TouchableOpacity>
-        <Text className="text-base font-semibold text-slate-800">Navigate to customer</Text>
+        <Text className="text-base font-semibold text-slate-800">Navigate to Customer</Text>
       </View>
 
       <View className="flex-1 bg-slate-100 relative overflow-hidden">
@@ -81,57 +94,82 @@ const NavigateToCustomerScreen: React.FC = () => {
               </View>
             </View>
             <View className="bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
-              <Text className="text-xs font-bold text-emerald-900">14 min</Text>
+              <Text className="text-xs font-bold text-emerald-900">Live Route</Text>
             </View>
           </View>
         </View>
 
-        {/* Bottom Floating Location Card */}
+        {/* Bottom Floating Delivery & Handover Card */}
         <View className="absolute bottom-4 left-4 right-4 z-20">
           <View className="bg-white rounded-2xl p-4 shadow-xl border border-slate-100">
-            <Text className="text-[10px] font-extrabold tracking-wider text-emerald-800 uppercase">
-              FINAL DESTINATION
-            </Text>
-            <Text className="text-base font-black text-slate-900 mt-0.5">
+            <View className="flex-row items-center justify-between">
+              <Text className="text-[10px] font-extrabold tracking-wider text-emerald-800 uppercase">
+                FINAL DESTINATION · 17 PACKAGES
+              </Text>
+              <View className="bg-emerald-50 px-2 py-0.5 rounded-full">
+                <Text className="text-[10px] font-bold text-emerald-800">Ready for Handover</Text>
+              </View>
+            </View>
+
+            <Text className="text-base font-black text-slate-900 mt-1">
               Customer D · Dinesh Kumar
             </Text>
             <Text className="text-xs text-slate-500 mt-0.5 leading-relaxed">
-              24, South Usman Road, T. Nagar, Chennai, Tamil Nadu 600017
+              24, South Usman Road, T. Nagar, Chennai 600017
             </Text>
 
-            {/* Actions */}
-            <View className="flex-row gap-3 mt-3.5">
+            {/* Quick Actions */}
+            <View className="flex-row gap-2 mt-3 pt-2.5 border-t border-slate-100">
               <TouchableOpacity
-                className="flex-1 flex-row items-center justify-center py-2.5 rounded-xl bg-emerald-50 border border-emerald-200"
+                className="flex-1 flex-row items-center justify-center py-2 rounded-xl bg-emerald-50 border border-emerald-200"
                 activeOpacity={0.7}
                 onPress={openGoogleMaps}>
-                <Icon name="navigation-variant" size={16} color="#07522C" />
-                <Text className="text-xs font-bold text-emerald-900 ml-1.5">Navigate</Text>
+                <Icon name="navigation-variant" size={15} color="#07522C" />
+                <Text className="text-xs font-bold text-emerald-900 ml-1.5">Open Maps</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
-                className="flex-1 flex-row items-center justify-center py-2.5 rounded-xl bg-emerald-50 border border-emerald-200"
+                className="flex-1 flex-row items-center justify-center py-2 rounded-xl bg-emerald-50 border border-emerald-200"
                 activeOpacity={0.7}
                 onPress={handleCall}>
-                <Icon name="phone" size={16} color="#07522C" />
-                <Text className="text-xs font-bold text-emerald-900 ml-1.5">Call</Text>
+                <Icon name="phone" size={15} color="#07522C" />
+                <Text className="text-xs font-bold text-emerald-900 ml-1.5">Call Customer</Text>
               </TouchableOpacity>
+            </View>
+
+            {/* Verification OTP Box */}
+            <View className="mt-3 pt-3 border-t border-slate-100 flex-row items-center justify-between">
+              <View className="flex-1 mr-2">
+                <Text className="text-[11px] font-bold text-slate-700">Delivery OTP</Text>
+                <Text className="text-[10px] text-slate-400">Ask customer for 4-digit code</Text>
+              </View>
+
+              <View className="w-28 h-9 border border-slate-300 rounded-lg px-2 bg-slate-50 justify-center">
+                <TextInput
+                  value={receiverOtp}
+                  onChangeText={setReceiverOtp}
+                  placeholder="OTP"
+                  keyboardType="numeric"
+                  maxLength={4}
+                  className="text-sm font-bold text-slate-900 text-center p-0"
+                />
+              </View>
             </View>
           </View>
         </View>
       </View>
 
       {/* Sticky Bottom Actions */}
-      <View className="px-4 py-3 bg-white border-t border-slate-100">
+      <View className="px-4 py-3 bg-white border-t border-slate-100 shadow-lg">
         <Text className="text-[11px] font-medium text-slate-400 text-center mb-2">
-          PT1025 · Delivery · 17 packages
+          PT1025 · Handover 17 packages to Dinesh Kumar
         </Text>
         <TouchableOpacity
           className="w-full bg-[#07522C] py-3.5 rounded-xl items-center justify-center shadow-sm"
           activeOpacity={0.85}
-          onPress={() => navigation.navigate('DeliveryGoodsSummary')}>
+          onPress={handleCompleteDelivery}>
           <Text className="text-base font-bold text-white tracking-wide">
-            Arrived at destination
+            Complete Delivery & Settle Trip
           </Text>
         </TouchableOpacity>
       </View>
