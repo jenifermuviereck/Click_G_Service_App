@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, ScrollView, Linking } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import Icon from '../../components/Icon';
+import BottomNavBar from '../../components/BottomNavBar';
 
 /**
  * Screen 06 - Pickup Location Details
@@ -46,13 +47,22 @@ const PickupDetailsScreen: React.FC = () => {
           48, Royapettah High Road, Chennai, Tamil Nadu 600014
         </Text>
 
-        {/* Contact Person Card */}
-        <View className="mt-4 bg-white rounded-2xl p-4 border border-slate-100 shadow-sm">
-          <Text className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-            CONTACT PERSON
-          </Text>
-          <Text className="text-base font-bold text-slate-900 mt-1">Priya S.</Text>
-          <Text className="text-xs text-slate-500 mt-0.5">+91 98410 34567</Text>
+        {/* Contact Person Card with Call Button on Right End */}
+        <View className="mt-4 bg-white rounded-2xl p-4 border border-slate-100 shadow-sm flex-row items-center justify-between">
+          <View className="flex-1 pr-3">
+            <Text className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+              CONTACT PERSON
+            </Text>
+            <Text className="text-base font-bold text-slate-900 mt-1">Priya S.</Text>
+            <Text className="text-xs text-slate-500 mt-0.5">+91 98410 34567</Text>
+          </View>
+          <TouchableOpacity
+            className="flex-row items-center bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 rounded-xl shadow-xs"
+            activeOpacity={0.7}
+            onPress={handleCall}>
+            <Icon name="phone" size={16} color="#07522C" />
+            <Text className="text-xs font-bold text-emerald-900 ml-1.5">Call</Text>
+          </TouchableOpacity>
         </View>
 
         {/* Goods To Collect Card */}
@@ -74,24 +84,14 @@ const PickupDetailsScreen: React.FC = () => {
           </Text>
         </View>
 
-        {/* Action Row: Call & Report Issue */}
-        <View className="flex-row gap-3 mt-4">
-          <TouchableOpacity
-            className="flex-1 flex-row items-center justify-center py-3 px-4 rounded-xl bg-emerald-50 border border-emerald-200"
-            activeOpacity={0.7}
-            onPress={handleCall}>
-            <Icon name="phone" size={18} color="#07522C" />
-            <Text className="text-sm font-bold text-emerald-900 ml-2">Call</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            className="flex-1 flex-row items-center justify-center py-3 px-4 rounded-xl bg-slate-100 border border-slate-200"
-            activeOpacity={0.7}
-            onPress={() => navigation.navigate('ReportPickupIssue')}>
-            <Icon name="alert-circle-outline" size={18} color="#475569" />
-            <Text className="text-sm font-bold text-slate-700 ml-2">Report issue</Text>
-          </TouchableOpacity>
-        </View>
+        {/* Elongated Full-Width Report Issue Button */}
+        <TouchableOpacity
+          className="w-full flex-row items-center justify-center py-3.5 px-4 rounded-xl bg-slate-100 border border-slate-200 mt-4"
+          activeOpacity={0.7}
+          onPress={() => navigation.navigate('ReportPickupIssue')}>
+          <Icon name="alert-circle-outline" size={18} color="#475569" />
+          <Text className="text-sm font-bold text-slate-700 ml-2">Report issue</Text>
+        </TouchableOpacity>
 
         <View className="h-20" />
       </ScrollView>
@@ -108,6 +108,9 @@ const PickupDetailsScreen: React.FC = () => {
           <Text className="text-base font-bold text-white tracking-wide">Navigate to pickup</Text>
         </TouchableOpacity>
       </View>
+
+      {/* Persistent Bottom Nav Bar */}
+      <BottomNavBar currentTab="Jobs" />
     </SafeAreaView>
   );
 };

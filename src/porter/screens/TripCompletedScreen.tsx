@@ -8,6 +8,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import Icon from '../../components/Icon';
+import BottomNavBar from '../../components/BottomNavBar';
 
 const TripCompletedScreen: React.FC = () => {
   const navigation = useNavigation<any>();
@@ -99,6 +100,9 @@ const TripCompletedScreen: React.FC = () => {
           <Text className="text-white font-bold text-base">Back to home</Text>
         </TouchableOpacity>
       </View>
+
+      {/* Persistent Bottom Nav Bar */}
+      <BottomNavBar currentTab="Jobs" />
     </SafeAreaView>
   );
 };

@@ -16,6 +16,7 @@ import UploadPickerModal, { PickedFile } from '../../components/UploadPickerModa
 import profileApi from '../../common/api/profileApi';
 import { useAuth } from '../../context/AuthContext';
 import showNotification from '../../common/utils/notification';
+import BottomNavBar from '../../components/BottomNavBar';
 
 const DocumentsVerificationScreen = () => {
   const navigation = useNavigation<any>();
@@ -347,6 +348,9 @@ const DocumentsVerificationScreen = () => {
         title={activeUploadTarget === 'AADHAAR' ? 'Upload Aadhaar Card' : 'Upload PAN Card'}
         allowDocs={true}
       />
+
+      {/* Persistent Bottom Nav Bar */}
+      <BottomNavBar currentTab="Profile" />
     </SafeAreaView>
   );
 };

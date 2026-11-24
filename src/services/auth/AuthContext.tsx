@@ -55,6 +55,7 @@ export interface AuthContextValue {
   login: (token: string, user: UserProfile) => Promise<void>;
   logout: () => Promise<void>;
   updateUser: (updates: Partial<UserProfile>) => Promise<void>;
+  refreshProfile: () => Promise<void>;
   toggleOnlineStatus: (override?: boolean) => Promise<void>;
 }
 
@@ -230,17 +231,55 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const updateUser = useCallback(
     async (updates: Partial<UserProfile>): Promise<void> => {
-      if (!user) return;
-      const updatedUser: UserProfile = { ...user, ...updates };
-      setUser(updatedUser);
-      try {
-        await saveUser(updatedUser);
-      } catch (err) {
-        console.warn('Error updating stored user profile:', err);
-      }
+      setUser(prev => {
+        const base: UserProfile = prev || {
+          id: `partner-${Date.now()}`,
+          name: 'Partner',
+          mobile: '',
+          status: 'offline',
+          verified: false,
+        };
+        const updatedUser: UserProfile = { ...base, ...updates };
+        saveUser(updatedUser).catch(err => {
+          console.warn('Error saving user profile:', err);
+        });
+        return updatedUser;
+      });
     },
-    [user],
+    [],
   );
+
+  const refreshProfile = useCallback(async (): Promise<void> => {
+    try {
+      const profileRes = await profileApi.getProfile();
+      if (profileRes.success && profileRes.data) {
+        const p = profileRes.data;
+        const fullAvatar = p.avatarUrl
+          ? (p.avatarUrl.startsWith('http') ? p.avatarUrl : `${BASE_URL}/${p.avatarUrl.replace(/^\//, '')}`)
+          : undefined;
+
+        setUser(prev => {
+          const resolvedName = p.fullName || (prev?.name && prev.name.toLowerCase() !== 'partner' ? prev.name : 'Partner');
+          const freshUser: UserProfile = {
+            ...(prev || {
+              id: p.id,
+              mobile: p.phone,
+              status: 'offline',
+              verified: p.status === 'APPROVED',
+            }),
+            name: resolvedName,
+            avatarUrl: fullAvatar || prev?.avatarUrl,
+            email: p.email || prev?.email,
+            verified: p.status === 'APPROVED',
+          };
+          saveUser(freshUser).catch(() => {});
+          return freshUser;
+        });
+      }
+    } catch (err) {
+      console.warn('[AuthContext] refreshProfile error:', err);
+    }
+  }, []);
 
   /**
    * Switches partner between online (with live GPS tracking) and offline modes.
@@ -291,6 +330,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         login,
         logout,
         updateUser,
+        refreshProfile,
         toggleOnlineStatus,
       }}>
       {children}

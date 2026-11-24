@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import Icon from '../../components/Icon';
 import showNotification from '../../common/utils/notification';
+import BottomNavBar from '../../components/BottomNavBar';
 
 /**
  * Screen 12 - Pickup Issue Reporting
@@ -137,6 +138,9 @@ const ReportPickupIssueScreen: React.FC = () => {
           <Text className="text-base font-bold text-white tracking-wide">Submit issue</Text>
         </TouchableOpacity>
       </View>
+
+      {/* Persistent Bottom Nav Bar */}
+      <BottomNavBar currentTab="Jobs" />
     </SafeAreaView>
   );
 };

@@ -8,6 +8,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import Icon from '../../components/Icon';
+import BottomNavBar from '../../components/BottomNavBar';
 
 const JobSummaryScreen = () => {
   const insets = useSafeAreaInsets();
@@ -130,7 +131,6 @@ const JobSummaryScreen = () => {
 
       {/* Bottom Button */}
       <View
-        style={{ paddingBottom: Math.max(insets.bottom, 16) }}
         className="p-4 bg-white border-t border-slate-100">
         <TouchableOpacity
           className="w-full h-12 bg-white border border-slate-300 rounded-xl items-center justify-center shadow-xs"
@@ -139,6 +139,9 @@ const JobSummaryScreen = () => {
           <Text className="text-xs sm:text-sm font-semibold text-slate-700">Back to My Jobs</Text>
         </TouchableOpacity>
       </View>
+
+      {/* Persistent Bottom Nav Bar */}
+      <BottomNavBar currentTab="Jobs" />
     </SafeAreaView>
   );
 };

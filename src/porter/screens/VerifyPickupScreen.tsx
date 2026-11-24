@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import Icon from '../../components/Icon';
 import showNotification from '../../common/utils/notification';
+import BottomNavBar from '../../components/BottomNavBar';
 
 /**
  * Screen 08 - Pickup OTP Verification
@@ -93,6 +94,9 @@ const VerifyPickupScreen: React.FC = () => {
           <Text className="text-base font-bold text-white tracking-wide">Verify OTP</Text>
         </TouchableOpacity>
       </View>
+
+      {/* Persistent Bottom Nav Bar */}
+      <BottomNavBar currentTab="Jobs" />
     </SafeAreaView>
   );
 };

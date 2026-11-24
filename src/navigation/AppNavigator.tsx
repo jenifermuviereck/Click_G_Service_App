@@ -117,7 +117,7 @@ const AppNavigator = () => {
       <Stack.Screen name="TripRequestDetails" component={TripRequestDetailsScreen} />
       <Stack.Screen name="TripAccepted" component={TripAcceptedScreen} />
       <Stack.Screen name="ActiveTripOverview" component={ActiveTripOverviewScreen} />
-      <Stack.Screen name="PickupDetails" component={ActiveTripOverviewScreen} />
+      <Stack.Screen name="PickupDetails" component={PickupDetailsScreen} />
       <Stack.Screen name="NavigateToPickup" component={ActiveTripOverviewScreen} />
       <Stack.Screen name="VerifyPickup" component={ActiveTripOverviewScreen} />
       <Stack.Screen name="GoodsDetailsPhoto" component={ActiveTripOverviewScreen} />

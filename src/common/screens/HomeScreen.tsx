@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -8,7 +8,7 @@ import {
   Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import Icon from '../../components/Icon';
 import BottomNavBar from '../../components/BottomNavBar';
 import NotificationHistoryModal from '../../components/NotificationHistoryModal';
@@ -18,6 +18,8 @@ import { useJobs } from '../../context/JobContext';
 import { useModule } from '../../context/ModuleContext';
 
 const homeBanner = require('../../assets/home_banner.png');
+const serviceIcon = require('../../assets/service.png');
+const porterIcon = require('../../assets/porter.png');
 
 interface HomeScreenProps {
   hideBottomNav?: boolean;
@@ -26,7 +28,7 @@ interface HomeScreenProps {
 
 const HomeScreen: React.FC<HomeScreenProps> = ({ hideBottomNav = false, onSwitchTab }) => {
   const navigation = useNavigation<any>();
-  const { user, isOnline, toggleOnlineStatus } = useAuth();
+  const { user, isOnline, toggleOnlineStatus, refreshProfile } = useAuth();
   const { dashboardCounts, refreshJobs } = useJobs();
   const { activeModule, setActiveModule, isPorter } = useModule();
 
@@ -49,7 +51,16 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ hideBottomNav = false, onSwitch
   useEffect(() => {
     updateUnreadCount();
     refreshJobs();
+    refreshProfile?.();
   }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      refreshProfile?.();
+      refreshJobs();
+      updateUnreadCount();
+    }, [refreshProfile, refreshJobs])
+  );
 
   // Dynamic greeting based on time of day
   const getGreeting = () => {
@@ -59,7 +70,10 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ hideBottomNav = false, onSwitch
     return 'Good evening';
   };
 
-  const partnerName = user?.name || 'Kumar';
+  const partnerName =
+    user?.name && user.name.trim().toLowerCase() !== 'partner'
+      ? user.name
+      : user?.name || 'Partner';
 
   // Metrics based on active module (Porter vs Service) with icons matching dashboard design
   const metrics = isPorter
@@ -106,26 +120,26 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ hideBottomNav = false, onSwitch
         contentContainerStyle={{ padding: 16, paddingBottom: 28 }}
         showsVerticalScrollIndicator={false}>
         
-        {/* Module Switcher (Service vs Porter) with Vertical Icon + Label */}
+        {/* Module Switcher (Service vs Porter) with 3D Illustration + Label */}
         <View className="flex-row gap-3 mb-3.5">
           {/* Service Module Card */}
           <TouchableOpacity
-            className={`flex-1 flex-col items-center justify-center py-2.5 px-3 rounded-2xl border ${
+            className={`flex-1 flex-col items-center justify-center py-3 px-3 rounded-2xl border ${
               activeModule === 'service'
                 ? 'bg-[#07522C] border-[#07522C] shadow-sm'
                 : 'bg-[#DDF0E6] border-[#D1EAD9]'
             }`}
             activeOpacity={0.85}
             onPress={() => setActiveModule('service')}>
-            <View className="mb-1 items-center justify-center">
-              <Icon
-                name="hammer-wrench"
-                size={24}
-                color={activeModule === 'service' ? '#FFFFFF' : '#07522C'}
+            <View className="items-center justify-center h-10 w-12 mb-1">
+              <Image
+                source={serviceIcon}
+                style={{ width: 42, height: 38 }}
+                resizeMode="contain"
               />
             </View>
             <Text
-              className={`text-xs font-bold ${
+              className={`text-sm font-bold ${
                 activeModule === 'service' ? 'text-white' : 'text-[#07522C]'
               }`}>
               Service
@@ -134,22 +148,22 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ hideBottomNav = false, onSwitch
 
           {/* Porter Module Card */}
           <TouchableOpacity
-            className={`flex-1 flex-col items-center justify-center py-2.5 px-3 rounded-2xl border ${
+            className={`flex-1 flex-col items-center justify-center py-3 px-3 rounded-2xl border ${
               activeModule === 'porter'
                 ? 'bg-[#07522C] border-[#07522C] shadow-sm'
                 : 'bg-[#DDF0E6] border-[#D1EAD9]'
             }`}
             activeOpacity={0.85}
             onPress={() => setActiveModule('porter')}>
-            <View className="mb-1 items-center justify-center">
-              <Icon
-                name="truck-fast"
-                size={24}
-                color={activeModule === 'porter' ? '#FFFFFF' : '#07522C'}
+            <View className="items-center justify-center h-10 w-12 mb-1">
+              <Image
+                source={porterIcon}
+                style={{ width: 44, height: 38 }}
+                resizeMode="contain"
               />
             </View>
             <Text
-              className={`text-xs font-bold ${
+              className={`text-sm font-bold ${
                 activeModule === 'porter' ? 'text-white' : 'text-[#07522C]'
               }`}>
               Porter

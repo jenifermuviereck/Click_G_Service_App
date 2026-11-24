@@ -16,6 +16,7 @@ import Icon from '../../components/Icon';
 import profileApi from '../../common/api/profileApi';
 import { StorageKeys } from '../../common/constants/storage';
 import showNotification from '../../common/utils/notification';
+import BottomNavBar from '../../components/BottomNavBar';
 
 const BankDetailsScreen = () => {
   const insets = useSafeAreaInsets();
@@ -263,7 +264,6 @@ const BankDetailsScreen = () => {
       {/* Save Button */}
       {!isLoading && (
         <View
-          style={{ paddingBottom: Math.max(insets.bottom, 16) }}
           className="p-4 bg-white border-t border-slate-100">
           <TouchableOpacity
             className="bg-brand-green w-full h-12 rounded-xl items-center justify-center shadow-md shadow-brand-green/20"
@@ -278,6 +278,9 @@ const BankDetailsScreen = () => {
           </TouchableOpacity>
         </View>
       )}
+
+      {/* Persistent Bottom Nav Bar */}
+      <BottomNavBar currentTab="Profile" />
     </SafeAreaView>
   );
 };

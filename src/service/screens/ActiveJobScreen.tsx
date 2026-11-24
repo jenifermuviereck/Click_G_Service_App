@@ -12,6 +12,7 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import Icon from '../../components/Icon';
 import { useJobs } from '../../context/JobContext';
 import showNotification from '../../common/utils/notification';
+import BottomNavBar from '../../components/BottomNavBar';
 
 const ActiveJobScreen = () => {
   const insets = useSafeAreaInsets();
@@ -237,7 +238,6 @@ const ActiveJobScreen = () => {
 
       {/* Bottom Start Navigation Button */}
       <View
-        style={{ paddingBottom: Math.max(insets.bottom, 16) }}
         className="p-4 bg-white border-t border-slate-100">
         <TouchableOpacity
           className="bg-brand-green w-full h-12 rounded-xl items-center justify-center shadow-md shadow-brand-green/20"
@@ -246,6 +246,9 @@ const ActiveJobScreen = () => {
           <Text className="text-white text-[15px] font-bold">Start Navigation</Text>
         </TouchableOpacity>
       </View>
+
+      {/* Persistent Bottom Nav Bar */}
+      <BottomNavBar currentTab="Jobs" />
     </SafeAreaView>
   );
 };

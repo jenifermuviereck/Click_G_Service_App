@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import Icon from '../../components/Icon';
 import showNotification from '../../common/utils/notification';
+import BottomNavBar from '../../components/BottomNavBar';
 
 /**
  * Screen 1 (of 4-Screen Porter Journey) - Trip Request & Details
@@ -158,6 +159,9 @@ const TripRequestDetailsScreen: React.FC = () => {
           </TouchableOpacity>
         </View>
       </View>
+
+      {/* Persistent Bottom Nav Bar */}
+      <BottomNavBar currentTab="Jobs" />
     </SafeAreaView>
   );
 };

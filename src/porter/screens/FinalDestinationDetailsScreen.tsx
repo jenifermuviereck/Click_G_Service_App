@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, ScrollView, Linking } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import Icon from '../../components/Icon';
+import BottomNavBar from '../../components/BottomNavBar';
 
 /**
  * Screen 14 - Final Destination Details
@@ -105,6 +106,9 @@ const FinalDestinationDetailsScreen: React.FC = () => {
           <Text className="text-base font-bold text-white tracking-wide">Navigate to customer</Text>
         </TouchableOpacity>
       </View>
+
+      {/* Persistent Bottom Nav Bar */}
+      <BottomNavBar currentTab="Jobs" />
     </SafeAreaView>
   );
 };
