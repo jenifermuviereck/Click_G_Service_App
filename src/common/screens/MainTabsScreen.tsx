@@ -31,10 +31,10 @@ const MainTabsScreen = () => {
 
   // Sync route params when navigated with new tab params
   useEffect(() => {
-    if (route.params?.tab && route.params.tab !== activeTab) {
+    if (route.params?.tab) {
       setActiveTab(route.params.tab);
     }
-  }, [route.params?.tab]);
+  }, [route.params?.tab, route.params?.timestamp]);
 
   // Handle Android Hardware Back Press
   useEffect(() => {

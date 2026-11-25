@@ -21,6 +21,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import authService from '../../services/authService';
 import profileApi from '../../common/api/profileApi';
 import showNotification from '../../common/utils/notification';
+import { useAuth } from '../../context/AuthContext';
 
 const TOTAL_STEPS = 4;
 
@@ -28,6 +29,7 @@ const PartnerRegistrationScreen = () => {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
+  const { updateUser } = useAuth();
   const initialMobile = route?.params?.mobile || '';
   const regToken = route?.params?.registrationToken || '';
   const scrollViewRef = useRef<any>(null);
@@ -210,6 +212,13 @@ const PartnerRegistrationScreen = () => {
       if (res.success) {
         if (res.registrationToken) {
           registrationTokenRef.current = res.registrationToken;
+        }
+        if (formData.fullName.trim()) {
+          updateUser({
+            name: formData.fullName.trim(),
+            mobile: formData.mobile,
+            email: formData.email.trim() || undefined,
+          });
         }
         setIsMobileVerified(true);
         setOtpModalVisible(false);
@@ -445,6 +454,13 @@ const PartnerRegistrationScreen = () => {
     }
 
     try {
+      if (formData.fullName.trim()) {
+        updateUser({
+          name: formData.fullName.trim(),
+          mobile: formData.mobile,
+          email: formData.email.trim() || undefined,
+        });
+      }
       await authService.registerPartner({
         fullName: formData.fullName,
         mobile: formData.mobile,

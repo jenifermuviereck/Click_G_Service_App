@@ -32,35 +32,15 @@ import {
   MyJobsScreen,
 } from '../service';
 
-// Porter Module Screens (20-Screen Trip & Delivery Journey + Registrations)
+// Porter Module Screens (Matching Figma Designs)
 import {
-  DriverRegistrationScreen,
-  TripRequestScreen,
   TripRequestDetailsScreen,
-  TripAcceptedScreen,
-  ActiveTripOverviewScreen,
-  PickupDetailsScreen,
-  NavigateToPickupScreen,
-  VerifyPickupScreen,
-  GoodsDetailsPhotoScreen,
-  ConfirmQuantityScreen,
-  ConfirmLoadingScreen,
-  ReportPickupIssueScreen,
-  AllPickupsCompletedScreen,
-  FinalDestinationDetailsScreen,
-  NavigateToCustomerScreen,
-  DeliveryGoodsSummaryScreen,
-  DeliveryConfirmationScreen,
-  VerifyReceiverScreen,
-  CustomerSignatureScreen,
-  TripCompletedScreen,
-  DeliveryRequestScreen,
-  PickupStopsScreen,
   PickupVerificationScreen,
   DeliveryNavigationScreen,
-  DeliveryCompletedScreen,
-  BatchSummaryScreen,
+  DeliveryConfirmationScreen,
+  TripCompletedScreen,
   PorterDeliveriesScreen,
+  ReportPickupIssueScreen,
 } from '../porter';
 
 import { useAuth } from '../context/AuthContext';
@@ -95,7 +75,7 @@ const AppNavigator = () => {
       <Stack.Screen name="Login" component={LoginScreen} />
       <Stack.Screen name="OtpVerification" component={OtpVerificationScreen} />
       <Stack.Screen name="PartnerRegistration" component={PartnerRegistrationScreen} />
-      <Stack.Screen name="DriverRegistration" component={DriverRegistrationScreen} />
+      <Stack.Screen name="DriverRegistration" component={PartnerRegistrationScreen} />
 
       {/* Dashboard Main Tabs (Static Bottom Bar, No Slide) */}
       <Stack.Screen name="MainTabs" component={MainTabsScreen} />
@@ -112,35 +92,18 @@ const AppNavigator = () => {
       <Stack.Screen name="CompletionConfirmed" component={CompletionConfirmedScreen} />
       <Stack.Screen name="JobSummary" component={JobSummaryScreen} />
 
-      {/* Porter 4-Screen Journey & Backward-Compatible Aliases */}
+      {/* Porter Journey Screens (Exact Match to Figma Designs) */}
       <Stack.Screen name="TripRequest" component={TripRequestDetailsScreen} />
       <Stack.Screen name="TripRequestDetails" component={TripRequestDetailsScreen} />
-      <Stack.Screen name="TripAccepted" component={TripAcceptedScreen} />
-      <Stack.Screen name="ActiveTripOverview" component={ActiveTripOverviewScreen} />
-      <Stack.Screen name="PickupDetails" component={ActiveTripOverviewScreen} />
-      <Stack.Screen name="NavigateToPickup" component={ActiveTripOverviewScreen} />
-      <Stack.Screen name="VerifyPickup" component={ActiveTripOverviewScreen} />
-      <Stack.Screen name="GoodsDetailsPhoto" component={ActiveTripOverviewScreen} />
-      <Stack.Screen name="ConfirmQuantity" component={ActiveTripOverviewScreen} />
-      <Stack.Screen name="ConfirmLoading" component={ActiveTripOverviewScreen} />
-      <Stack.Screen name="ReportPickupIssue" component={ReportPickupIssueScreen} />
-      <Stack.Screen name="AllPickupsCompleted" component={NavigateToCustomerScreen} />
-      <Stack.Screen name="FinalDestinationDetails" component={NavigateToCustomerScreen} />
-      <Stack.Screen name="NavigateToCustomer" component={NavigateToCustomerScreen} />
-      <Stack.Screen name="DeliveryGoodsSummary" component={NavigateToCustomerScreen} />
-      <Stack.Screen name="DeliveryConfirmation" component={TripCompletedScreen} />
-      <Stack.Screen name="VerifyReceiver" component={NavigateToCustomerScreen} />
-      <Stack.Screen name="CustomerSignature" component={NavigateToCustomerScreen} />
+      <Stack.Screen name="PickupVerification" component={PickupVerificationScreen} />
+      <Stack.Screen name="PickupDetails" component={PickupVerificationScreen} />
+      <Stack.Screen name="DeliveryRoute" component={DeliveryNavigationScreen} />
+      <Stack.Screen name="DeliveryNavigation" component={DeliveryNavigationScreen} />
+      <Stack.Screen name="NavigateToCustomer" component={DeliveryNavigationScreen} />
+      <Stack.Screen name="DeliveryConfirmation" component={DeliveryConfirmationScreen} />
       <Stack.Screen name="TripCompleted" component={TripCompletedScreen} />
-
-      {/* Route Aliases & Legacy Flows for Compatibility */}
-      <Stack.Screen name="DeliveryRequest" component={TripRequestDetailsScreen} />
-      <Stack.Screen name="PickupStops" component={ActiveTripOverviewScreen} />
-      <Stack.Screen name="PickupVerification" component={ActiveTripOverviewScreen} />
-      <Stack.Screen name="DeliveryNavigation" component={NavigateToCustomerScreen} />
-      <Stack.Screen name="DeliveryCompleted" component={TripCompletedScreen} />
-      <Stack.Screen name="BatchSummary" component={TripCompletedScreen} />
       <Stack.Screen name="PorterDeliveries" component={PorterDeliveriesScreen} />
+      <Stack.Screen name="ReportPickupIssue" component={ReportPickupIssueScreen} />
 
       {/* Notifications */}
       <Stack.Screen name="Notifications" component={NotificationScreen} />

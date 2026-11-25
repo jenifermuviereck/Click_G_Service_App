@@ -12,6 +12,7 @@ import { useNavigation } from '@react-navigation/native';
 import Icon from '../../components/Icon';
 import profileApi, { CatalogSkill } from '../../common/api/profileApi';
 import showNotification from '../../common/utils/notification';
+import BottomNavBar from '../../components/BottomNavBar';
 
 const DEFAULT_AVAILABLE_SKILLS = [
   'AC Repair',
@@ -178,10 +179,8 @@ const SkillsServicesScreen = () => {
         </ScrollView>
       )}
 
-      {/* Floating Save Button */}
-      <View
-        className="absolute bottom-0 left-0 right-0 bg-white border-t border-slate-100 p-4"
-        style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
+      {/* Bottom Save Button */}
+      <View className="bg-white border-t border-slate-100 p-4">
         <TouchableOpacity
           className="bg-brand-green h-12 rounded-xl items-center justify-center shadow-md shadow-brand-green/20"
           activeOpacity={0.85}
@@ -194,6 +193,9 @@ const SkillsServicesScreen = () => {
           )}
         </TouchableOpacity>
       </View>
+
+      {/* Persistent Bottom Nav Bar */}
+      <BottomNavBar currentTab="Profile" />
     </SafeAreaView>
   );
 };

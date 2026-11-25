@@ -33,13 +33,18 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ hideBottomNav = false, on
         const res = await profileApi.getProfile();
         if (res.success && res.data && isMounted) {
           const p = res.data;
-          if (p.avatarUrl) {
-            const fullUrl = p.avatarUrl.startsWith('http')
-              ? p.avatarUrl
-              : `${BASE_URL}/${p.avatarUrl.replace(/^\//, '')}`;
+          const fullUrl = p.avatarUrl
+            ? (p.avatarUrl.startsWith('http') ? p.avatarUrl : `${BASE_URL}/${p.avatarUrl.replace(/^\//, '')}`)
+            : null;
+          if (fullUrl) {
             setAvatarUrl(fullUrl);
-            updateUser({ avatarUrl: fullUrl });
           }
+          updateUser({
+            name: p.fullName || user?.name || 'Partner',
+            email: p.email || user?.email,
+            avatarUrl: fullUrl || user?.avatarUrl,
+            verified: p.status === 'APPROVED',
+          });
         }
       } catch (err) {
         console.warn('[ProfileScreen] fetchProfile error:', err);

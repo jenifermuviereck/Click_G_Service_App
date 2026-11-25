@@ -13,6 +13,7 @@ import Icon from '../../components/Icon';
 import UploadPickerModal, { PickedFile } from '../../components/UploadPickerModal';
 import { useJobs } from '../../context/JobContext';
 import showNotification from '../../common/utils/notification';
+import BottomNavBar from '../../components/BottomNavBar';
 
 const CompleteServiceScreen = () => {
   const insets = useSafeAreaInsets();
@@ -238,7 +239,6 @@ const CompleteServiceScreen = () => {
 
       {/* Bottom Submit Completion Button */}
       <View
-        style={{ paddingBottom: Math.max(insets.bottom, 16) }}
         className="p-4 bg-white border-t border-slate-100">
         <TouchableOpacity
           className="bg-brand-green w-full h-12 rounded-xl items-center justify-center shadow-md shadow-brand-green/20"
@@ -247,6 +247,9 @@ const CompleteServiceScreen = () => {
           <Text className="text-white text-[15px] font-bold">Submit Completion</Text>
         </TouchableOpacity>
       </View>
+
+      {/* Persistent Bottom Nav Bar */}
+      <BottomNavBar currentTab="Jobs" />
 
       <UploadPickerModal
         visible={uploadTarget !== null}

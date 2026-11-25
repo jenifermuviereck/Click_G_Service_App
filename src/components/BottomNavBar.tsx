@@ -67,8 +67,8 @@ const BottomNavBar: React.FC<BottomNavBarProps> = ({ currentTab = 'Home', onTabC
               onPress={() => {
                 if (onTabChange) {
                   onTabChange(tab.name);
-                } else if (!isActive) {
-                  navigation.navigate(tab.route);
+                } else {
+                  navigation.navigate('MainTabs', { tab: tab.name, timestamp: Date.now() });
                 }
               }}>
               <View

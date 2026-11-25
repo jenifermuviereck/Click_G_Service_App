@@ -156,6 +156,34 @@ export const ENDPOINTS = {
     /** Register FCM device token for push notifications */
     REGISTER_DEVICE: '/api/v1/person/device/register',
   },
+
+  // ── Porter Logistics Module Endpoints ─────────────────────────────────────
+  PORTER: {
+    /** Get active multi-stop trip request details */
+    TRIP_REQUEST: '/api/v1/person/porter/trip-request',
+    /** Accept trip with selected stop IDs */
+    ACCEPT_TRIP: '/api/v1/person/porter/trip-request/accept',
+    /** Reject specific pickup stop */
+    REJECT_STOP: (stopId: string) => `/api/v1/person/porter/trip-request/stop/${stopId}/reject`,
+    /** Get verification data for a specific pickup stop */
+    PICKUP_VERIFICATION: (stopId: string) => `/api/v1/person/porter/pickup/${stopId}`,
+    /** Confirm pickup completion for a stop */
+    CONFIRM_PICKUP: (stopId: string) => `/api/v1/person/porter/pickup/${stopId}/confirm`,
+    /** Report an issue during pickup */
+    REPORT_ISSUE: (stopId: string) => `/api/v1/person/porter/pickup/${stopId}/report-issue`,
+    /** Get navigation route details to delivery destination */
+    DELIVERY_ROUTE: (orderId: string) => `/api/v1/person/porter/delivery/${orderId}/route`,
+    /** Mark arrival at customer destination */
+    MARK_ARRIVED: (orderId: string) => `/api/v1/person/porter/delivery/${orderId}/arrived`,
+    /** Get handover and confirmation checklist details */
+    DELIVERY_CONFIRMATION: (orderId: string) => `/api/v1/person/porter/delivery/${orderId}/confirmation`,
+    /** Confirm final delivery handover and collect OTP */
+    CONFIRM_DELIVERY: (orderId: string) => `/api/v1/person/porter/delivery/${orderId}/confirm`,
+    /** Get completed trip settlement summary */
+    TRIP_COMPLETED: (bookingId: string) => `/api/v1/person/porter/trip/${bookingId}/summary`,
+    /** Get deliveries list filtered by status (Upcoming, In Transit, Completed) */
+    DELIVERIES: (status: string) => `/api/v1/person/porter/deliveries?status=${encodeURIComponent(status)}`,
+  },
 } as const;
 
 export default ENDPOINTS;

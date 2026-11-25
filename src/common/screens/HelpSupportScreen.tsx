@@ -9,6 +9,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import Icon from '../../components/Icon';
+import BottomNavBar from '../../components/BottomNavBar';
 
 const HelpSupportScreen = () => {
   const navigation = useNavigation<any>();
@@ -94,6 +95,9 @@ const HelpSupportScreen = () => {
           </Text>
         </View>
       </ScrollView>
+
+      {/* Persistent Bottom Nav Bar */}
+      <BottomNavBar currentTab="Profile" />
     </SafeAreaView>
   );
 };

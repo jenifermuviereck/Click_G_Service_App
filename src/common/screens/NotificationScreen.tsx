@@ -9,6 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import Icon from '../../components/Icon';
 import showNotification from '../../common/utils/notification';
+import BottomNavBar from '../../components/BottomNavBar';
 
 interface NotifItem {
   id: string;
@@ -154,6 +155,9 @@ const NotificationScreen = () => {
           );
         })}
       </ScrollView>
+
+      {/* Persistent Bottom Nav Bar */}
+      <BottomNavBar currentTab="Home" />
     </SafeAreaView>
   );
 };

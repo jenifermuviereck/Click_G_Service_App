@@ -8,6 +8,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import Icon from '../../components/Icon';
+import BottomNavBar from '../../components/BottomNavBar';
 
 const TransactionDetailsScreen = () => {
   const insets = useSafeAreaInsets();
@@ -182,7 +183,6 @@ const TransactionDetailsScreen = () => {
 
       {/* Bottom Done Button */}
       <View
-        style={{ paddingBottom: Math.max(insets.bottom, 16) }}
         className="p-4 bg-white border-t border-slate-100">
         <TouchableOpacity
           className="bg-brand-green w-full h-12 rounded-xl items-center justify-center shadow-md shadow-brand-green/20"
@@ -191,6 +191,9 @@ const TransactionDetailsScreen = () => {
           <Text className="text-white text-[15px] font-bold">Back to Earnings</Text>
         </TouchableOpacity>
       </View>
+
+      {/* Persistent Bottom Nav Bar */}
+      <BottomNavBar currentTab="Earnings" />
     </SafeAreaView>
   );
 };
