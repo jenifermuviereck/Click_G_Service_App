@@ -78,12 +78,12 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ hideBottomNav = false, onSwitch
   // Metrics based on active module (Porter vs Service) with icons matching dashboard design
   const metrics = isPorter
     ? [
-        { label: 'Accept/Reject', count: 5, icon: 'thumbs-up-down', route: 'TripRequestDetails' },
-        { label: 'Assigned Orders', count: 10, icon: 'clipboard-text-outline', route: 'TripRequestDetails' },
-        { label: 'In Progress', count: 2, icon: 'circle-half-full', route: 'ActiveTripOverview' },
-        { label: 'Pending Orders', count: 2, icon: 'restore', route: 'ActiveTripOverview' },
+        { label: 'Accepted Request', count: 5, icon: 'truck-fast-outline', route: 'TripRequestDetails' },
+        { label: 'Accepted Orders', count: 10, icon: 'clipboard-check-outline', route: 'TripRequestDetails' },
+        { label: 'In Progress', count: 2, icon: 'clock-outline', route: 'DeliveryRoute' },
+        { label: 'Pending Orders', count: 2, icon: 'clock-time-four-outline', route: 'TripRequestDetails' },
         { label: 'Completed', count: 1, icon: 'check-circle-outline', route: 'TripCompleted' },
-        { label: 'Re Assigned Orders', count: 0, icon: 'sync', route: 'TripRequestDetails' },
+        { label: 'Reviewed Orders', count: 0, icon: 'sync', route: 'TripRequestDetails' },
       ]
     : [
         { label: 'Accept/Reject', count: dashboardCounts.acceptReject, icon: 'thumbs-up-down', route: 'AcceptRequest' },

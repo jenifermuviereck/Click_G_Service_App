@@ -1,29 +1,18 @@
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, TextInput, Linking } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import Icon from '../../components/Icon';
 import showNotification from '../../common/utils/notification';
 import BottomNavBar from '../../components/BottomNavBar';
+import porterApi from '../../common/api/porterApi';
 
-/**
- * Screen 12 - Pickup Issue Reporting
- * Shows:
- *  - "What went wrong?" / "Shop B"
- *  - Radio options list:
- *     - Shop Closed
- *     - Contact Unavailable
- *     - Incorrect OTP
- *     - Goods Not Available
- *     - Quantity Mismatch
- *     - Other Issue
- *  - Remarks text input
- *  - Add photo (optional) button
- *  - Contact support button
- *  - Submit issue CTA
- */
 const ReportPickupIssueScreen: React.FC = () => {
   const navigation = useNavigation<any>();
+  const route = useRoute<any>();
+  const stopName = route.params?.stopName || 'Shop A';
+  const stopId = route.params?.stopId || 'shop-a';
+
   const [selectedIssue, setSelectedIssue] = useState('Shop Closed');
   const [remarks, setRemarks] = useState('');
 
@@ -36,8 +25,12 @@ const ReportPickupIssueScreen: React.FC = () => {
     'Other Issue',
   ];
 
-  const handleSubmit = () => {
-    showNotification('Issue reported to dispatch team', 'success');
+  const handleSubmit = async () => {
+    await porterApi.reportPickupIssue(stopId, {
+      reason: selectedIssue,
+      remarks,
+    });
+    showNotification(`Issue reported for ${stopName} to dispatch team`, 'success');
     navigation.goBack();
   };
 
@@ -60,7 +53,7 @@ const ReportPickupIssueScreen: React.FC = () => {
 
       <ScrollView className="flex-1 bg-slate-50 px-4 pt-4" showsVerticalScrollIndicator={false}>
         <Text className="text-2xl font-black text-slate-900 leading-tight">What went wrong?</Text>
-        <Text className="text-sm font-bold text-emerald-800 mt-0.5">Shop B</Text>
+        <Text className="text-sm font-bold text-emerald-800 mt-0.5">{stopName}</Text>
 
         {/* Radio Options List */}
         <View className="mt-4 bg-white rounded-2xl p-2 border border-slate-100 shadow-sm">
