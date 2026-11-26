@@ -6,6 +6,7 @@ import {
   ScrollView,
   Platform,
   Image,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -39,6 +40,7 @@ const CompleteServiceScreen = () => {
   const [beforePhotos, setBeforePhotos] = useState<string[]>([]);
   const [afterPhotos, setAfterPhotos] = useState<string[]>([]);
   const [uploadTarget, setUploadTarget] = useState<'before' | 'after' | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const handlePhotoPicked = (file: PickedFile) => {
     if (uploadTarget === 'before') {
@@ -69,8 +71,12 @@ const CompleteServiceScreen = () => {
       return;
     }
 
-    const completed = completeJob(job.id);
-    navigation.navigate('CompletionConfirmed', { job: completed || job });
+    setSubmitting(true);
+    setTimeout(() => {
+      const completed = completeJob(job.id);
+      setSubmitting(false);
+      navigation.navigate('CompletionConfirmed', { job: completed || job });
+    }, 400);
   };
 
   return (
@@ -241,10 +247,16 @@ const CompleteServiceScreen = () => {
       <View
         className="p-4 bg-white border-t border-slate-100">
         <TouchableOpacity
-          className="bg-brand-green w-full h-12 rounded-xl items-center justify-center shadow-md shadow-brand-green/20"
+          className="bg-brand-green w-full h-12 rounded-xl items-center justify-center shadow-md shadow-brand-green/20 flex-row"
           activeOpacity={0.88}
+          disabled={submitting}
           onPress={handleSubmitCompletion}>
-          <Text className="text-white text-[15px] font-bold">Submit Completion</Text>
+          {submitting ? (
+            <ActivityIndicator size="small" color="#FFFFFF" className="mr-2" />
+          ) : null}
+          <Text className="text-white text-[15px] font-bold">
+            {submitting ? 'Submitting...' : 'Submit Completion'}
+          </Text>
         </TouchableOpacity>
       </View>
 

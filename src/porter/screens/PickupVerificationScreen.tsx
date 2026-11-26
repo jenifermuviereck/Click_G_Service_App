@@ -17,6 +17,7 @@ import Icon from '../../components/Icon';
 import BottomNavBar from '../../components/BottomNavBar';
 import PorterRouteMap from '../components/PorterRouteMap';
 import FiveDigitOtpInput from '../components/FiveDigitOtpInput';
+import CardSkeletonLoader from '../../components/CardSkeletonLoader';
 import showNotification from '../../common/utils/notification';
 import porterApi, {
   GoodsChecklistItem,
@@ -259,8 +260,9 @@ const PickupVerificationScreen: React.FC = () => {
           contentContainerStyle={{ paddingBottom: 24 }}
           showsVerticalScrollIndicator={false}>
           {loading ? (
-            <View className="items-center justify-center py-12">
-              <ActivityIndicator size="small" color="#07522C" />
+            <View className="pt-2">
+              <CardSkeletonLoader variant="details" count={1} />
+              <CardSkeletonLoader variant="checklist" count={1} />
             </View>
           ) : (
             <>

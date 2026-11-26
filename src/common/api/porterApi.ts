@@ -288,7 +288,7 @@ const DEFAULT_CONFIRMATION_DATA: DeliveryConfirmationData = {
     grossAmount: 850,
     commission: 170,
     gst: 70,
-    netEarning: 750,
+    netEarning: 650,
   },
 };
 

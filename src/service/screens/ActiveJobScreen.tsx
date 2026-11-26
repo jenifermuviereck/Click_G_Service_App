@@ -13,6 +13,7 @@ import Icon from '../../components/Icon';
 import { useJobs } from '../../context/JobContext';
 import showNotification from '../../common/utils/notification';
 import BottomNavBar from '../../components/BottomNavBar';
+import ArrivalAnimationModal from '../../porter/components/ArrivalAnimationModal';
 
 const ActiveJobScreen = () => {
   const insets = useSafeAreaInsets();
@@ -20,6 +21,7 @@ const ActiveJobScreen = () => {
   const route = useRoute<any>();
   const { activeJob } = useJobs();
   const [timelineExpanded, setTimelineExpanded] = useState(false);
+  const [arrivalModalVisible, setArrivalModalVisible] = useState(false);
 
   const rawJob = route?.params?.job || activeJob;
 
@@ -83,7 +85,12 @@ const ActiveJobScreen = () => {
   };
 
   const handleStartNavigation = () => {
-    showNotification('Starting navigation to customer premise');
+    setArrivalModalVisible(true);
+  };
+
+  const handleArrivalComplete = () => {
+    setArrivalModalVisible(false);
+    showNotification('Arrived at customer location');
     navigation.navigate('CompleteService', { job });
   };
 
@@ -246,6 +253,15 @@ const ActiveJobScreen = () => {
           <Text className="text-white text-[15px] font-bold">Start Navigation</Text>
         </TouchableOpacity>
       </View>
+
+      {/* Arrival Animation Modal */}
+      <ArrivalAnimationModal
+        visible={arrivalModalVisible}
+        onDismiss={handleArrivalComplete}
+        destinationAddress={job.fullAddress}
+        customerName={job.customerName}
+        orderId={job.bookingRef}
+      />
 
       {/* Persistent Bottom Nav Bar */}
       <BottomNavBar currentTab="Jobs" />

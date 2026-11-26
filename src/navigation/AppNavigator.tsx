@@ -38,6 +38,7 @@ import {
   PickupVerificationScreen,
   DeliveryNavigationScreen,
   DeliveryConfirmationScreen,
+  CustomerSignatureScreen,
   TripCompletedScreen,
   PorterDeliveriesScreen,
   ReportPickupIssueScreen,
@@ -101,6 +102,7 @@ const AppNavigator = () => {
       <Stack.Screen name="DeliveryNavigation" component={DeliveryNavigationScreen} />
       <Stack.Screen name="NavigateToCustomer" component={DeliveryNavigationScreen} />
       <Stack.Screen name="DeliveryConfirmation" component={DeliveryConfirmationScreen} />
+      <Stack.Screen name="CustomerSignature" component={CustomerSignatureScreen} />
       <Stack.Screen name="TripCompleted" component={TripCompletedScreen} />
       <Stack.Screen name="PorterDeliveries" component={PorterDeliveriesScreen} />
       <Stack.Screen name="ReportPickupIssue" component={ReportPickupIssueScreen} />

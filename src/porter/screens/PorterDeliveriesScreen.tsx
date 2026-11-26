@@ -10,6 +10,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import Icon from '../../components/Icon';
 import BottomNavBar from '../../components/BottomNavBar';
+import CardSkeletonLoader from '../../components/CardSkeletonLoader';
 import porterApi, { PorterOrder } from '../../common/api/porterApi';
 
 interface PorterDeliveriesScreenProps {
@@ -93,8 +94,8 @@ const PorterDeliveriesScreen: React.FC<PorterDeliveriesScreenProps> = ({
           contentContainerStyle={{ paddingBottom: 24 }}
           showsVerticalScrollIndicator={false}>
           {loading ? (
-            <View className="items-center justify-center py-12">
-              <ActivityIndicator size="small" color="#07522C" />
+            <View className="pt-1">
+              <CardSkeletonLoader variant="job-card" count={2} />
             </View>
           ) : orders.length === 0 ? (
             <View className="items-center justify-center py-12">
