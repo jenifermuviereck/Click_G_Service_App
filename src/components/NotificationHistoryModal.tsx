@@ -186,10 +186,10 @@ export const NotificationHistoryModal: React.FC<NotificationHistoryModalProps> =
                   key={item.id}
                   activeOpacity={0.75}
                   onPress={() => handleNotificationPress(item)}
-                  className={`flex-row items-start p-3.5 my-1.5 rounded-2xl border ${
+                  className={`flex-row items-start p-3.5 my-1.5 rounded-2xl ${
                     item.isRead
-                      ? 'bg-white border-slate-200'
-                      : 'bg-emerald-50/50 border-emerald-200'
+                      ? 'bg-white border border-slate-100'
+                      : 'bg-[#F2FBF6] border-0'
                   }`}>
                   {/* Category Icon */}
                   <View
