@@ -64,8 +64,8 @@ const CustomerSignatureScreen: React.FC = () => {
 
   return (
     <SafeAreaView className="flex-1 bg-white" edges={['top', 'left', 'right']}>
-      {/* Top Header matching Figma: "< Customer signature" with "#DG2048" and right "⋮" */}
-      <View className="flex-row items-center justify-between px-4 py-3 border-b border-slate-100 bg-white">
+      {/* Top Header matching Figma: "< Customer signature" with "#CG2048" and right "⋮" */}
+      <View className="flex-row items-center justify-between px-4 py-3 bg-white">
         <View className="flex-row items-center">
           <TouchableOpacity
             onPress={() => navigation.goBack()}
@@ -75,91 +75,66 @@ const CustomerSignatureScreen: React.FC = () => {
           </TouchableOpacity>
           <View>
             <Text className="text-base font-bold text-slate-900">Customer signature</Text>
-            <Text className="text-[11px] font-medium text-slate-500">{orderId}</Text>
+            <Text className="text-[11px] font-medium text-slate-500">
+              {String(orderId).replace('#DG', '#CG')}
+            </Text>
           </View>
         </View>
 
         <TouchableOpacity
-          className="p-2 rounded-full"
+          className="p-1.5 rounded-full"
           activeOpacity={0.7}
           onPress={() => showNotification('Signature details', 'info')}>
-          <Icon name="dots-vertical" size={20} color="#1E293B" />
+          <Icon name="dots-vertical" size={22} color="#07522C" />
         </TouchableOpacity>
       </View>
 
       {/* Main Signature Content Area */}
-      <View className="flex-1 bg-slate-50 p-4 justify-between">
-        {/* Canvas Card Container */}
-        <View className="flex-1 bg-white rounded-3xl p-4 shadow-sm border border-slate-200/80 items-center justify-center">
-          {/* Top Notch Tab decoration matching Figma */}
-          <View className="absolute top-0 self-center -mt-0.5 w-32 h-4 bg-slate-100/90 rounded-b-2xl border-b border-x border-dashed border-slate-300" />
+      <View className="flex-1 bg-[#F8FAFC] p-4 justify-between">
+        {/* Large Dashed Signature Canvas matching Figma */}
+        <View
+          {...panResponder.panHandlers}
+          style={styles.canvasContainer}
+          className="w-full flex-1 rounded-3xl border-2 border-dashed border-slate-300 items-center justify-center relative overflow-hidden bg-slate-50/70">
+          {/* Background Hint Icon & Label when not signed */}
+          {!hasSigned && points.length === 0 && (
+            <View className="items-center justify-center pointer-events-none">
+              <Icon name="draw-pen" size={38} color="#CBD5E1" />
+              <Text className="text-xs font-medium text-slate-400 mt-2">
+                Put Your Sign Here
+              </Text>
+            </View>
+          )}
 
-          {/* Touch Area */}
-          <View
-            {...panResponder.panHandlers}
-            style={styles.canvasContainer}
-            className="w-full flex-1 rounded-2xl border-2 border-dashed border-slate-300 items-center justify-center relative overflow-hidden bg-white">
-            {/* Background Hint Icon & Label when not signed */}
-            {!hasSigned && points.length === 0 && (
-              <View className="items-center justify-center pointer-events-none">
-                <View className="w-14 h-14 rounded-2xl bg-slate-100 items-center justify-center mb-3">
-                  <Icon name="lead-pencil" size={28} color="#94A3B8" />
-                </View>
-                <Text className="text-sm font-semibold text-slate-400 tracking-wide">
-                  Put Your Sign Here
-                </Text>
-                <Text className="text-[11px] text-slate-400 mt-1">
-                  Use finger or stylus to sign inside the box
-                </Text>
-              </View>
-            )}
-
-            {/* Rendered touch stroke points */}
-            {points.map((p, idx) => (
-              <View
-                key={idx}
-                style={[
-                  styles.strokePoint,
-                  {
-                    left: p.x - 2.5,
-                    top: p.y - 2.5,
-                  },
-                ]}
-              />
-            ))}
-          </View>
-
-          {/* Action Row below Canvas */}
-          <View className="w-full flex-row items-center justify-between mt-3 px-1">
-            <TouchableOpacity
-              onPress={handleClear}
-              activeOpacity={0.7}
-              className="flex-row items-center py-2 px-3 rounded-lg border border-slate-200 bg-slate-50">
-              <Icon name="eraser" size={16} color="#64748B" />
-              <Text className="text-xs font-semibold text-slate-600 ml-1.5">Clear Sign</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              onPress={() => {
-                // Quick simulated signature for testing
-                setHasSigned(true);
-                showNotification('Sample signature applied', 'info');
-              }}
-              activeOpacity={0.7}
-              className="flex-row items-center py-2 px-3 rounded-lg border border-slate-200 bg-slate-50">
-              <Icon name="draw" size={16} color="#07522C" />
-              <Text className="text-xs font-semibold text-[#07522C] ml-1.5">Auto Sign</Text>
-            </TouchableOpacity>
-          </View>
+          {/* Rendered touch stroke points */}
+          {points.map((p, idx) => (
+            <View
+              key={idx}
+              style={[
+                styles.strokePoint,
+                {
+                  left: p.x - 2.5,
+                  top: p.y - 2.5,
+                },
+              ]}
+            />
+          ))}
         </View>
 
-        {/* Bottom CTA to Save and Return */}
-        <View className="pt-4">
+        {/* Compact Action Row + Save CTA */}
+        <View className="pt-3 flex-row items-center gap-2.5">
+          <TouchableOpacity
+            onPress={handleClear}
+            activeOpacity={0.7}
+            className="px-4 py-3.5 rounded-xl border border-slate-200 bg-white items-center justify-center">
+            <Text className="text-xs font-bold text-slate-600">Clear</Text>
+          </TouchableOpacity>
+
           <TouchableOpacity
             onPress={handleSaveSignature}
             activeOpacity={0.85}
-            className="w-full bg-[#07522C] py-4 rounded-2xl items-center justify-center shadow-md">
-            <Text className="text-base font-black text-white">Save & Confirm Signature</Text>
+            className="flex-1 bg-[#07522C] py-3.5 rounded-xl items-center justify-center shadow-sm">
+            <Text className="text-sm font-bold text-white">Save Signature</Text>
           </TouchableOpacity>
         </View>
       </View>

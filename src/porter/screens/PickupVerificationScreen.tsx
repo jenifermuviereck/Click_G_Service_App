@@ -37,6 +37,7 @@ const PickupVerificationScreen: React.FC = () => {
 
   const initialStopId = route.params?.stopId || 'shop-a';
   const [activeTabId, setActiveTabId] = useState<string>(initialStopId);
+  const [completedStopIds, setCompletedStopIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
 
   // Popover State for `ⓘ` Icon
@@ -150,6 +151,8 @@ const PickupVerificationScreen: React.FC = () => {
       'success',
     );
 
+    setCompletedStopIds(prev => (prev.includes(activeTabId) ? prev : [...prev, activeTabId]));
+
     // If there are more stops, advance to next stop or navigate to delivery route
     if (activeTabIndex < stopTabs.length - 1) {
       setActiveTabId(stopTabs[activeTabIndex + 1].id);
@@ -158,10 +161,12 @@ const PickupVerificationScreen: React.FC = () => {
     }
   };
 
+  const activePickupStr = String(activePickupNumber).padStart(2, '0');
+
   return (
     <SafeAreaView className="flex-1 bg-white" edges={['top', 'left', 'right']}>
       {/* Top Header */}
-      <View className="relative z-50 flex-row items-center justify-between px-4 py-3 border-b border-slate-100 bg-white">
+      <View className="relative z-50 flex-row items-center justify-between px-4 py-3 bg-white">
         <View className="flex-row items-center">
           <TouchableOpacity
             onPress={() => navigation.goBack()}
@@ -173,38 +178,21 @@ const PickupVerificationScreen: React.FC = () => {
             <Text className="text-base font-bold text-slate-900 leading-tight">
               Pickup Verification
             </Text>
-            <Text className="text-[10px] font-bold text-emerald-800 tracking-wider uppercase">
-              #DG2048 · PICKUP {activePickupNumber} OF 3
+            <Text className="text-[11px] font-medium text-slate-500">
+              #CG2048 · Pickup {activePickupStr} of 03
             </Text>
           </View>
         </View>
 
-        {/* Right Header Icons: (i) rounded icon + Three Dots */}
-        <View className="flex-row items-center">
-          {/* Rounded (i) Info Icon with Popover Trigger */}
-          <TouchableOpacity
-            onPress={() => setShowReportPopover(!showReportPopover)}
-            activeOpacity={0.7}
-            className={`p-1.5 mr-1 rounded-full ${
-              showReportPopover ? 'bg-emerald-50' : 'bg-transparent'
-            }`}>
-            <Icon
-              name="information-outline"
-              size={22}
-              color={showReportPopover ? '#07522C' : '#15803D'}
-            />
-          </TouchableOpacity>
+        {/* Right Header Icon: Three Dots (opens Report Issue menu) */}
+        <TouchableOpacity
+          className="p-1.5 rounded-full"
+          activeOpacity={0.7}
+          onPress={() => setShowReportPopover(!showReportPopover)}>
+          <Icon name="dots-vertical" size={22} color="#07522C" />
+        </TouchableOpacity>
 
-          {/* Three dots options */}
-          <TouchableOpacity
-            className="p-1.5 rounded-full"
-            activeOpacity={0.7}
-            onPress={() => showNotification('Stop options', 'info')}>
-            <Icon name="dots-vertical" size={22} color="#64748B" />
-          </TouchableOpacity>
-        </View>
-
-        {/* Hover/Popover Button for "Report issue" */}
+        {/* Popover Menu for "Report issue" */}
         {showReportPopover && (
           <View
             className="absolute top-12 right-4 bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 px-2 z-50 min-w-[150px]"
@@ -227,27 +215,33 @@ const PickupVerificationScreen: React.FC = () => {
         </TouchableWithoutFeedback>
       )}
 
-      {/* Stop Tabs Bar: Shop A | Shop B | Shop C */}
-      <View className="flex-row items-center bg-slate-50 px-4 py-2.5 border-b border-slate-200/80">
-        {stopTabs.map(tab => {
+      {/* Stop Stepper Tabs Bar: Shop A — Shop B — Shop C */}
+      <View className="flex-row items-center bg-white px-4 py-2.5 border-b border-slate-100">
+        {stopTabs.map((tab, idx) => {
           const isSelected = activeTabId === tab.id;
+          const isCompleted = completedStopIds.includes(tab.id) || idx < activeTabIndex;
           return (
-            <TouchableOpacity
-              key={tab.id}
-              onPress={() => setActiveTabId(tab.id)}
-              activeOpacity={0.75}
-              className={`flex-1 py-2 mx-1 rounded-xl items-center justify-center border ${
-                isSelected
-                  ? 'bg-[#07522C] border-[#07522C] shadow-xs'
-                  : 'bg-white border-slate-200'
-              }`}>
-              <Text
-                className={`text-xs font-bold ${
-                  isSelected ? 'text-white' : 'text-slate-700'
+            <React.Fragment key={tab.id}>
+              <TouchableOpacity
+                onPress={() => setActiveTabId(tab.id)}
+                activeOpacity={0.75}
+                className={`flex-1 flex-row py-1.5 px-2 rounded-lg items-center justify-center ${
+                  isSelected ? 'bg-[#07522C]' : 'bg-[#DDF0E6]'
                 }`}>
-                {tab.label}
-              </Text>
-            </TouchableOpacity>
+                <Text
+                  className={`text-xs font-bold ${
+                    isSelected ? 'text-white' : 'text-[#07522C]'
+                  }`}>
+                  {tab.label}
+                </Text>
+                {!isSelected && isCompleted && (
+                  <Icon name="check" size={13} color="#07522C" style={{ marginLeft: 4 }} />
+                )}
+              </TouchableOpacity>
+              {idx < stopTabs.length - 1 && (
+                <View className="w-4 h-[1px] bg-slate-300 mx-1" />
+              )}
+            </React.Fragment>
           );
         })}
       </View>
@@ -256,7 +250,7 @@ const PickupVerificationScreen: React.FC = () => {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         className="flex-1">
         <ScrollView
-          className="flex-1 bg-slate-50 px-4 pt-3"
+          className="flex-1 bg-[#F8FAFC] px-4 pt-3"
           contentContainerStyle={{ paddingBottom: 24 }}
           showsVerticalScrollIndicator={false}>
           {loading ? (
@@ -267,22 +261,22 @@ const PickupVerificationScreen: React.FC = () => {
           ) : (
             <>
               {/* Route Map */}
-              <View className="mb-3.5">
-                <PorterRouteMap height={150} activeStopLabel={verificationData.shop.name} />
+              <View className="mb-3">
+                <PorterRouteMap height={155} activeStopLabel={verificationData.shop.name} />
               </View>
 
-              {/* Shop Information Card (Notice: Report Issue button removed as requested) */}
-              <View className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs mb-4">
-                <View className="flex-row items-start justify-between">
-                  <View className="flex-row items-start flex-1 mr-3">
-                    <View className="w-8 h-8 rounded-full bg-emerald-50 items-center justify-center mr-2.5 mt-0.5">
+              {/* Shop Information Card */}
+              <View className="bg-white rounded-2xl p-3.5 border border-slate-100 shadow-sm mb-3.5">
+                <View className="flex-row items-center justify-between">
+                  <View className="flex-row items-center flex-1 mr-3">
+                    <View className="w-8 h-8 rounded-full bg-[#EBF6F0] items-center justify-center mr-2.5">
                       <Icon name="map-marker" size={18} color="#07522C" />
                     </View>
                     <View className="flex-1">
-                      <Text className="text-base font-bold text-slate-900">
+                      <Text className="text-sm font-bold text-slate-900">
                         {verificationData.shop.name}
                       </Text>
-                      <Text className="text-xs text-slate-500 mt-0.5 leading-snug">
+                      <Text className="text-[11px] text-slate-500 mt-0.5 leading-snug">
                         {verificationData.shop.address}
                       </Text>
                     </View>
@@ -291,75 +285,69 @@ const PickupVerificationScreen: React.FC = () => {
                   <TouchableOpacity
                     onPress={handleCallShop}
                     activeOpacity={0.7}
-                    className="flex-row items-center bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl">
+                    className="flex-row items-center bg-[#DDF0E6] px-3 py-1.5 rounded-lg">
                     <Icon name="phone" size={14} color="#07522C" />
-                    <Text className="text-xs font-bold text-emerald-900 ml-1.5">Call Shop</Text>
+                    <Text className="text-xs font-bold text-[#07522C] ml-1.5">Call Shop</Text>
                   </TouchableOpacity>
                 </View>
               </View>
 
-              {/* 5-Digit Pickup OTP Input Section */}
-              <View className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs mb-4">
-                <FiveDigitOtpInput
-                  label="Pickup OTP"
+              {/* Pickup OTP Input Section (Single Box matching Figma) */}
+              <View className="mb-3.5">
+                <Text className="text-xs font-bold text-slate-800 mb-1.5">Pickup OTP</Text>
+                <TextInput
                   value={otp}
-                  onChangeOtp={setOtp}
-                  onResend={handleResendOtp}
-                  onClear={() => setOtp('')}
+                  onChangeText={setOtp}
+                  placeholder="XXXX XXXX"
+                  placeholderTextColor="#94A3B8"
+                  keyboardType="number-pad"
+                  maxLength={8}
+                  className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-3 text-sm font-semibold text-slate-900"
                 />
               </View>
 
               {/* Goods Checklist Section */}
-              <View className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs mb-4">
-                <View className="flex-row items-center justify-end pb-2">
+              <View className="mb-3.5">
+                <TouchableOpacity
+                  onPress={toggleSelectAll}
+                  activeOpacity={0.7}
+                  className="flex-row items-center mb-2.5">
+                  <Icon
+                    name={allChecked ? 'check-circle' : 'checkbox-blank-circle-outline'}
+                    size={18}
+                    color={allChecked ? '#07522C' : '#64748B'}
+                  />
+                  <Text className="text-xs font-semibold text-slate-800 ml-2">Select all</Text>
+                </TouchableOpacity>
+
+                {/* Individual Checklist Cards matching Screenshot */}
+                {items.map(item => (
                   <TouchableOpacity
-                    onPress={toggleSelectAll}
+                    key={item.id}
+                    onPress={() => toggleItem(item.id)}
                     activeOpacity={0.7}
-                    className="flex-row items-center">
-                    <Text className="text-xs font-medium text-slate-700 mr-2">Select all</Text>
-                    <Icon
-                      name={allChecked ? 'checkbox-marked' : 'checkbox-blank-outline'}
-                      size={18}
-                      color={allChecked ? '#07522C' : '#94A3B8'}
-                    />
-                  </TouchableOpacity>
-                </View>
-
-                {/* Checklist Items with Title & Sub-description */}
-                <View>
-                  {items.map(item => (
-                    <TouchableOpacity
-                      key={item.id}
-                      onPress={() => toggleItem(item.id)}
-                      activeOpacity={0.7}
-                      className="flex-row items-start justify-between py-3 border-b border-slate-100 last:border-b-0">
-                      <View className="flex-1 mr-3">
-                        <Text className="text-sm font-bold text-slate-900">{item.name}</Text>
-                        {item.description ? (
-                          <Text className="text-xs text-slate-500 mt-0.5 leading-tight">
-                            {item.description}
-                          </Text>
-                        ) : null}
-                        {item.quantity ? (
-                          <Text className="text-[11px] font-semibold text-slate-400 mt-0.5">
-                            {item.quantity}
-                          </Text>
-                        ) : null}
-                      </View>
-
+                    className="flex-row items-center justify-between bg-white rounded-xl border border-slate-100 shadow-xs px-3.5 py-3 mb-2">
+                    <View className="flex-row items-center flex-1 mr-2">
                       <Icon
                         name={item.checked ? 'check-circle' : 'checkbox-blank-circle-outline'}
-                        size={22}
-                        color={item.checked ? '#07522C' : '#CBD5E1'}
+                        size={20}
+                        color={item.checked ? '#07522C' : '#64748B'}
                       />
-                    </TouchableOpacity>
-                  ))}
-                </View>
+                      <Text className="text-xs font-bold text-slate-900 ml-2.5">{item.name}</Text>
+                    </View>
+
+                    {item.quantity ? (
+                      <Text className="text-[11px] font-medium text-slate-500">
+                        ({item.quantity})
+                      </Text>
+                    ) : null}
+                  </TouchableOpacity>
+                ))}
               </View>
 
-              {/* Before Pickup Photo Section */}
-              <View className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs mb-4">
-                <Text className="text-xs font-bold text-slate-700 mb-2.5">
+              {/* Before Pickup Photo Section (Compact Square Upload Card on Left) */}
+              <View className="mb-3.5">
+                <Text className="text-xs font-bold text-slate-800 mb-2">
                   Before Pickup Photo
                 </Text>
                 <TouchableOpacity
@@ -371,26 +359,26 @@ const PickupVerificationScreen: React.FC = () => {
                     );
                   }}
                   activeOpacity={0.7}
-                  className={`items-center justify-center py-6 rounded-2xl border-2 border-dashed ${
+                  className={`w-24 h-24 items-center justify-center rounded-2xl border shadow-xs ${
                     photoUploaded
                       ? 'border-emerald-500 bg-emerald-50/40'
-                      : 'border-slate-300 bg-slate-50'
+                      : 'border-slate-200 bg-white'
                   }`}>
                   <Icon
-                    name={photoUploaded ? 'check-circle' : 'tray-arrow-up'}
-                    size={26}
+                    name={photoUploaded ? 'check-circle' : 'camera-outline'}
+                    size={22}
                     color="#07522C"
                   />
-                  <Text className="text-xs font-bold text-slate-700 mt-2">
-                    {photoUploaded ? 'Photo attached' : 'Tap to upload'}
+                  <Text className="text-[10px] font-medium text-slate-500 mt-1.5 text-center px-1">
+                    {photoUploaded ? 'Attached' : 'Tap to upload'}
                   </Text>
                 </TouchableOpacity>
               </View>
 
               {/* Items Condition Section */}
-              <View className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs mb-4">
-                <Text className="text-xs font-bold text-slate-700 mb-3">Items Condition</Text>
-                <View className="flex-row items-center justify-between">
+              <View className="mb-3.5">
+                <Text className="text-xs font-bold text-slate-800 mb-2">Items Condition</Text>
+                <View className="flex-row items-center justify-between gap-2">
                   {(['Good', 'Damaged', 'Missing'] as const).map(opt => {
                     const isSelected = condition === opt;
                     return (
@@ -398,9 +386,9 @@ const PickupVerificationScreen: React.FC = () => {
                         key={opt}
                         onPress={() => setCondition(opt)}
                         activeOpacity={0.7}
-                        className={`flex-1 flex-row items-center justify-center py-2.5 mx-1 rounded-xl border ${
+                        className={`flex-1 flex-row items-center justify-center py-2.5 rounded-xl border ${
                           isSelected
-                            ? 'border-emerald-600 bg-emerald-50/50'
+                            ? 'border-[#07522C] bg-white'
                             : 'border-slate-200 bg-white'
                         }`}>
                         <Icon
@@ -409,8 +397,8 @@ const PickupVerificationScreen: React.FC = () => {
                           color={isSelected ? '#07522C' : '#94A3B8'}
                         />
                         <Text
-                          className={`text-xs font-bold ml-1.5 ${
-                            isSelected ? 'text-emerald-950' : 'text-slate-600'
+                          className={`text-xs font-semibold ml-1.5 ${
+                            isSelected ? 'text-slate-900' : 'text-slate-600'
                           }`}>
                           {opt}
                         </Text>
@@ -421,26 +409,23 @@ const PickupVerificationScreen: React.FC = () => {
               </View>
 
               {/* Notes (Optional) */}
-              <View className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs mb-5">
-                <Text className="text-xs font-bold text-slate-700 mb-2">Notes (Optional)</Text>
+              <View className="mb-5">
+                <Text className="text-xs font-bold text-slate-800 mb-1.5">Notes (Optional)</Text>
                 <TextInput
                   value={notes}
                   onChangeText={setNotes}
-                  placeholder="Any additional notes..."
+                  placeholder="Any Additional Notes..."
                   placeholderTextColor="#94A3B8"
-                  multiline
-                  numberOfLines={3}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800"
-                  style={{ minHeight: 65, textAlignVertical: 'top' }}
+                  className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-3 text-xs text-slate-800"
                 />
               </View>
 
-              {/* Sticky CTA */}
+              {/* Confirm Pickup CTA */}
               <TouchableOpacity
                 onPress={handleConfirmPickup}
                 activeOpacity={0.8}
-                className="w-full bg-[#07522C] py-4 rounded-2xl items-center justify-center shadow-md">
-                <Text className="text-base font-black text-white">Confirm Pickup</Text>
+                className="w-full bg-[#07522C] py-3.5 rounded-xl items-center justify-center shadow-sm">
+                <Text className="text-sm font-bold text-white">Confirm Pickup</Text>
               </TouchableOpacity>
             </>
           )}

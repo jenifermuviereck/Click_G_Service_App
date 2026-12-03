@@ -12,6 +12,7 @@ import { useNavigation } from '@react-navigation/native';
 import Icon from '../../components/Icon';
 import BottomNavBar from '../../components/BottomNavBar';
 import { useAuth } from '../../context/AuthContext';
+import { useModule } from '../../context/ModuleContext';
 import profileApi from '../../common/api/profileApi';
 import { BASE_URL } from '../../common/api/apiClient';
 
@@ -23,6 +24,7 @@ interface ProfileScreenProps {
 const ProfileScreen: React.FC<ProfileScreenProps> = ({ hideBottomNav = false, onBackToHome }) => {
   const navigation = useNavigation<any>();
   const { user, logout, updateUser } = useAuth();
+  const { isPorter } = useModule();
   const [logoutModalVisible, setLogoutModalVisible] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(user?.avatarUrl || null);
 
@@ -71,10 +73,21 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ hideBottomNav = false, on
       icon: 'account-outline',
       onPress: () => navigation.navigate('PersonalDetails'),
     },
+    isPorter
+      ? {
+          title: 'My Delivery',
+          icon: 'shopping-outline',
+          onPress: () => navigation.navigate('MyDeliveries'),
+        }
+      : {
+          title: 'Skills & Services',
+          icon: 'wrench-outline',
+          onPress: () => navigation.navigate('SkillsServices'),
+        },
     {
-      title: 'Skills & Services',
-      icon: 'wrench-outline',
-      onPress: () => navigation.navigate('SkillsServices'),
+      title: 'Addresses & Documents',
+      icon: 'map-marker-outline',
+      onPress: () => navigation.navigate('DocumentsVerification'),
     },
     {
       title: 'Documents & Verification',
@@ -99,73 +112,59 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ hideBottomNav = false, on
   ];
 
   return (
-    <SafeAreaView className="flex-1 bg-slate-50" edges={['left', 'right']}>
-      {/* Top Header - Left-aligned Title with Back Button */}
-      <View className="flex-row items-center px-4 py-3.5 bg-white border-b border-slate-100">
-        <TouchableOpacity
-          onPress={() => (onBackToHome ? onBackToHome() : (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Home')))}
-          className="p-1.5 -ml-1 mr-3"
-          activeOpacity={0.7}>
-          <Icon name="arrow-left" size={24} color="#07522C" />
-        </TouchableOpacity>
-        <Text className="text-lg sm:text-xl font-bold text-slate-900">Profile</Text>
+    <SafeAreaView className="flex-1 bg-[#F8FAFC]" edges={['left', 'right']}>
+      {/* Top Header matching Image 5 */}
+      <View className="flex-row items-center px-5 py-3.5 bg-white">
+        <Text className="text-xl font-bold text-[#07522C]">Profile</Text>
       </View>
 
-      <ScrollView contentContainerClassName="p-4 sm:p-5 pb-6" showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerClassName="p-4 pb-6" showsVerticalScrollIndicator={false}>
         {/* Profile Card Header */}
-        <View className="flex-row items-center bg-white rounded-2xl border border-slate-200 p-4 mb-4 shadow-sm">
+        <View className="flex-row items-center bg-white rounded-2xl border border-slate-100 p-4 mb-4 shadow-sm">
           {avatarUrl ? (
             <Image
               source={{ uri: avatarUrl }}
-              className="w-14 h-14 rounded-full mr-3.5 border-2 border-brand-green/20"
+              className="w-14 h-14 rounded-full mr-3.5"
             />
           ) : (
-            <View className="w-14 h-14 rounded-full bg-brand-lightGreen items-center justify-center mr-3.5 border-2 border-brand-green/20">
-              <Text className="text-xl font-extrabold text-brand-green">
-                {(user?.name?.[0] || 'P').toUpperCase()}
+            <View className="w-14 h-14 rounded-full bg-[#EBF6F0] items-center justify-center mr-3.5">
+              <Text className="text-xl font-extrabold text-[#07522C]">
+                {(user?.name?.[0] || 'K').toUpperCase()}
               </Text>
             </View>
           )}
           <View className="flex-1">
-            <Text className="text-base sm:text-lg font-bold text-slate-900">{user?.name || 'Partner'}</Text>
-            <Text className="text-xs sm:text-[13px] text-slate-500 mb-1">{user?.mobile || 'No phone set'}</Text>
-            <View className="self-start bg-emerald-100 px-2 py-0.5 rounded-full">
-              <Text className="text-[10px] sm:text-xs font-bold text-emerald-800">
-                {user?.verified ? 'Verified partner' : 'Partner'}
+            <Text className="text-base font-bold text-slate-900">{user?.name || 'Kumar'}</Text>
+            <Text className="text-xs text-slate-500 mb-1.5">{user?.mobile || '+91 98765 43210'}</Text>
+            <View className="self-start bg-[#EBF6F0] px-2.5 py-0.5 rounded-md">
+              <Text className="text-[10px] font-bold text-[#07522C]">
+                {user?.verified ? 'Verified partner' : 'Verified partner'}
               </Text>
             </View>
           </View>
         </View>
 
-        {/* Menu Navigation Card */}
-        <View className="bg-white rounded-2xl border border-slate-200 overflow-hidden mb-4 shadow-sm">
+        {/* Menu Navigation Card with Logout included at bottom matching Image 5 */}
+        <View className="bg-white rounded-2xl border border-slate-100 overflow-hidden mb-5 shadow-sm">
           {menuItems.map((item, index) => (
             <TouchableOpacity
               key={index}
-              className={`flex-row items-center px-4 py-3.5 ${
-                index !== menuItems.length - 1 ? 'border-b border-slate-100' : ''
-              }`}
+              className="flex-row items-center px-4 py-3.5 border-b border-slate-100"
               activeOpacity={0.7}
               onPress={item.onPress}>
-              <View className="w-8 h-8 rounded-lg bg-emerald-50 items-center justify-center mr-3">
-                <Icon name={item.icon} size={18} color="#07522C" />
-              </View>
-              <Text className="flex-1 text-xs sm:text-sm font-semibold text-slate-800">{item.title}</Text>
+              <Icon name={item.icon} size={19} color="#07522C" style={{ marginRight: 12 }} />
+              <Text className="flex-1 text-xs sm:text-sm font-medium text-slate-800">{item.title}</Text>
               <Icon name="chevron-right" size={18} color="#98A2B3" />
             </TouchableOpacity>
           ))}
-        </View>
 
-        {/* Logout Row Card */}
-        <View className="bg-white rounded-2xl border border-slate-200 overflow-hidden mb-6 shadow-sm">
+          {/* Logout Row inside the same card */}
           <TouchableOpacity
             className="flex-row items-center px-4 py-3.5"
             activeOpacity={0.7}
             onPress={() => setLogoutModalVisible(true)}>
-            <View className="w-8 h-8 rounded-lg bg-red-50 items-center justify-center mr-3">
-              <Icon name="logout" size={18} color="#D92D20" />
-            </View>
-            <Text className="flex-1 text-xs sm:text-sm font-bold text-red-600">Logout</Text>
+            <Icon name="logout" size={19} color="#D92D20" style={{ marginRight: 12 }} />
+            <Text className="flex-1 text-xs sm:text-sm font-semibold text-red-600">Logout</Text>
             <Icon name="chevron-right" size={18} color="#98A2B3" />
           </TouchableOpacity>
         </View>

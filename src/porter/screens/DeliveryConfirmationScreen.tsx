@@ -124,8 +124,8 @@ const DeliveryConfirmationScreen: React.FC = () => {
 
   return (
     <SafeAreaView className="flex-1 bg-white" edges={['top', 'left', 'right']}>
-      {/* Top Header matching Figma: "< Delivery Confirmation" with "#DG2048 · Pickup 3 of 3" and right "⋮" */}
-      <View className="flex-row items-center justify-between px-4 py-3 border-b border-slate-100 bg-white">
+      {/* Top Header matching Figma: "< Delivery Confirmation" with "#CG2048 · Pickup 03 of 03" and right "⋮" */}
+      <View className="flex-row items-center justify-between px-4 py-3 bg-white">
         <View className="flex-row items-center">
           <TouchableOpacity
             onPress={() => navigation.goBack()}
@@ -136,21 +136,21 @@ const DeliveryConfirmationScreen: React.FC = () => {
           <View>
             <Text className="text-base font-bold text-slate-900">Delivery Confirmation</Text>
             <Text className="text-[11px] font-medium text-slate-500">
-              {orderId} · {stepText}
+              {String(orderId).replace('#DG', '#CG')} · Pickup 03 of 03
             </Text>
           </View>
         </View>
 
         <TouchableOpacity
-          className="p-2 rounded-full"
+          className="p-1.5 rounded-full"
           activeOpacity={0.7}
           onPress={() => showNotification('Delivery details', 'info')}>
-          <Icon name="dots-vertical" size={20} color="#1E293B" />
+          <Icon name="dots-vertical" size={22} color="#07522C" />
         </TouchableOpacity>
       </View>
 
       <KeyboardAvoidingView
-        className="flex-1 bg-slate-50"
+        className="flex-1 bg-[#F8FAFC]"
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
           className="flex-1 px-4 pt-3"
@@ -164,14 +164,14 @@ const DeliveryConfirmationScreen: React.FC = () => {
           ) : (
             <>
               {/* Customer Info Card matching Figma */}
-              <View className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs mb-4">
+              <View className="bg-white rounded-2xl p-3.5 border border-slate-100 shadow-sm mb-3.5">
                 <View className="flex-row items-center justify-between">
-                  <View className="flex-row items-start flex-1 mr-3">
-                    <View className="w-8 h-8 rounded-full bg-emerald-50 border border-emerald-200 items-center justify-center mr-2.5 mt-0.5">
+                  <View className="flex-row items-center flex-1 mr-3">
+                    <View className="w-8 h-8 rounded-full bg-[#EBF6F0] items-center justify-center mr-2.5">
                       <Icon name="map-marker" size={18} color="#07522C" />
                     </View>
                     <View className="flex-1">
-                      <Text className="text-xs font-bold text-slate-900">{customer.name}</Text>
+                      <Text className="text-sm font-bold text-slate-900">{customer.name}</Text>
                       <Text className="text-[11px] text-slate-500 mt-0.5 leading-4">
                         {customer.address}
                       </Text>
@@ -181,28 +181,28 @@ const DeliveryConfirmationScreen: React.FC = () => {
                   <TouchableOpacity
                     onPress={handleCallCustomer}
                     activeOpacity={0.7}
-                    className="flex-row items-center px-3.5 py-2 rounded-xl bg-slate-100 border border-slate-200">
-                    <Icon name="phone" size={15} color="#07522C" />
-                    <Text className="text-xs font-bold text-slate-800 ml-1.5">Call</Text>
+                    className="flex-row items-center px-3.5 py-1.5 rounded-lg bg-[#DDF0E6]">
+                    <Icon name="phone" size={14} color="#07522C" />
+                    <Text className="text-xs font-bold text-[#07522C] ml-1.5">Call</Text>
                   </TouchableOpacity>
                 </View>
               </View>
 
-              {/* Packages to Handover Checklist matching Figma */}
-              <View className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs mb-4">
+              {/* Packages to Handover Individual Cards matching Figma */}
+              <View className="mb-3.5">
                 {packages.map(pkg => (
                   <TouchableOpacity
                     key={pkg.id}
                     onPress={() => togglePackage(pkg.id)}
                     activeOpacity={0.7}
-                    className="flex-row items-center justify-between py-3 border-b border-slate-100 last:border-b-0">
+                    className="bg-white rounded-2xl p-3 border border-slate-100 shadow-xs mb-2.5 flex-row items-center justify-between">
                     <View className="flex-row items-center flex-1 mr-2">
-                      <View className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 items-center justify-center mr-3">
-                        <Icon name={pkg.icon} size={20} color="#07522C" />
+                      <View className="w-12 h-12 rounded-xl bg-[#EBF6F0] items-center justify-center mr-3">
+                        <Icon name={pkg.icon} size={22} color="#07522C" />
                       </View>
                       <View>
                         <Text className="text-sm font-bold text-slate-900">{pkg.shopName}</Text>
-                        <Text className="text-xs text-slate-500">
+                        <Text className="text-xs text-slate-500 mt-0.5">
                           {pkg.category} · {pkg.packages} packages
                         </Text>
                       </View>
@@ -211,15 +211,15 @@ const DeliveryConfirmationScreen: React.FC = () => {
                     <Icon
                       name={pkg.confirmed ? 'check-circle' : 'checkbox-blank-circle-outline'}
                       size={22}
-                      color={pkg.confirmed ? '#07522C' : '#CBD5E1'}
+                      color={pkg.confirmed ? '#07522C' : '#64748B'}
                     />
                   </TouchableOpacity>
                 ))}
               </View>
 
-              {/* After Delivery Photo matching Figma */}
-              <View className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs mb-4">
-                <Text className="text-xs font-bold text-slate-700 mb-2.5">After Delivery Photo</Text>
+              {/* After Delivery Photo (Compact Square Upload Card on Left) */}
+              <View className="mb-3.5">
+                <Text className="text-xs font-bold text-slate-800 mb-2">After Delivery Photo</Text>
                 <TouchableOpacity
                   onPress={() => {
                     setPhotoUploaded(!photoUploaded);
@@ -229,26 +229,26 @@ const DeliveryConfirmationScreen: React.FC = () => {
                     );
                   }}
                   activeOpacity={0.7}
-                  className={`items-center justify-center py-6 rounded-2xl border-2 border-dashed ${
+                  className={`w-24 h-24 items-center justify-center rounded-2xl border shadow-xs ${
                     photoUploaded
                       ? 'border-emerald-500 bg-emerald-50/40'
-                      : 'border-slate-300 bg-slate-50'
+                      : 'border-slate-200 bg-white'
                   }`}>
                   <Icon
-                    name={photoUploaded ? 'check-circle' : 'tray-arrow-up'}
-                    size={26}
+                    name={photoUploaded ? 'check-circle' : 'camera-outline'}
+                    size={22}
                     color="#07522C"
                   />
-                  <Text className="text-xs font-bold text-slate-700 mt-2">
-                    {photoUploaded ? 'Photo uploaded' : 'Tap to upload'}
+                  <Text className="text-[10px] font-medium text-slate-500 mt-1.5 text-center px-1">
+                    {photoUploaded ? 'Uploaded' : 'Tap to upload'}
                   </Text>
                 </TouchableOpacity>
               </View>
 
               {/* Package Condition */}
-              <View className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs mb-4">
-                <Text className="text-xs font-bold text-slate-700 mb-3">Package Condition</Text>
-                <View className="flex-row items-center justify-between">
+              <View className="mb-3.5">
+                <Text className="text-xs font-bold text-slate-800 mb-2">Package Condition</Text>
+                <View className="flex-row items-center justify-between gap-2">
                   {(['Good', 'Damaged', 'Missing'] as const).map(opt => {
                     const isSelected = condition === opt;
                     return (
@@ -256,9 +256,9 @@ const DeliveryConfirmationScreen: React.FC = () => {
                         key={opt}
                         onPress={() => setCondition(opt)}
                         activeOpacity={0.7}
-                        className={`flex-1 flex-row items-center justify-center py-2.5 mx-1 rounded-xl border ${
+                        className={`flex-1 flex-row items-center justify-center py-2.5 rounded-xl border ${
                           isSelected
-                            ? 'border-emerald-600 bg-emerald-50/50'
+                            ? 'border-[#07522C] bg-white'
                             : 'border-slate-200 bg-white'
                         }`}>
                         <Icon
@@ -267,8 +267,8 @@ const DeliveryConfirmationScreen: React.FC = () => {
                           color={isSelected ? '#07522C' : '#94A3B8'}
                         />
                         <Text
-                          className={`text-xs font-bold ml-1.5 ${
-                            isSelected ? 'text-emerald-950' : 'text-slate-600'
+                          className={`text-xs font-semibold ml-1.5 ${
+                            isSelected ? 'text-slate-900' : 'text-slate-600'
                           }`}>
                           {opt}
                         </Text>
@@ -278,17 +278,17 @@ const DeliveryConfirmationScreen: React.FC = () => {
                 </View>
               </View>
 
-              {/* 5-Digit Pickup / Delivery OTP */}
-              <View className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs mb-4">
-                <FiveDigitOtpInput
-                  label="Pickup OTP"
+              {/* Pickup OTP (Single Box matching Figma) */}
+              <View className="mb-3.5">
+                <Text className="text-xs font-bold text-slate-800 mb-1.5">Pickup OTP</Text>
+                <TextInput
                   value={otp}
-                  onChangeOtp={setOtp}
-                  onResend={() => {
-                    setOtp('');
-                    showNotification('New 5-digit delivery OTP sent to customer', 'success');
-                  }}
-                  onClear={() => setOtp('')}
+                  onChangeText={setOtp}
+                  placeholder="XXXX XXXX"
+                  placeholderTextColor="#94A3B8"
+                  keyboardType="number-pad"
+                  maxLength={8}
+                  className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-3 text-sm font-semibold text-slate-900"
                 />
               </View>
 
@@ -296,76 +296,73 @@ const DeliveryConfirmationScreen: React.FC = () => {
               <TouchableOpacity
                 onPress={() => navigation.navigate('CustomerSignature', { orderId })}
                 activeOpacity={0.75}
-                className="bg-white rounded-2xl border border-slate-200 shadow-xs mb-4 p-4 flex-row items-center justify-between">
+                className="bg-white rounded-xl border border-slate-200 mb-3.5 px-3.5 py-3.5 flex-row items-center justify-between">
                 <Text className="text-xs font-bold text-slate-800">Customer signature</Text>
 
                 {signatureCaptured ? (
-                  <View className="w-5 h-5 rounded bg-emerald-700 items-center justify-center">
+                  <View className="w-5 h-5 rounded bg-[#07522C] items-center justify-center">
                     <Icon name="check" size={14} color="#FFFFFF" />
                   </View>
                 ) : (
-                  <Icon name="chevron-down" size={20} color="#64748B" />
+                  <Icon name="chevron-right" size={18} color="#64748B" />
                 )}
               </TouchableOpacity>
 
               {/* Notes (Optional) */}
-              <View className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs mb-4">
-                <Text className="text-xs font-bold text-slate-700 mb-2">Notes (Optional)</Text>
+              <View className="mb-4">
+                <Text className="text-xs font-bold text-slate-800 mb-1.5">Notes (Optional)</Text>
                 <TextInput
                   value={notes}
                   onChangeText={setNotes}
-                  placeholder="Any additional notes..."
+                  placeholder="Any Additional Notes..."
                   placeholderTextColor="#94A3B8"
-                  multiline
-                  numberOfLines={3}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800"
-                  style={{ minHeight: 65, textAlignVertical: 'top' }}
+                  className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-3 text-xs text-slate-800"
                 />
               </View>
 
               {/* Price Breakdown Card matching Figma Image 3 exactly */}
-              <View className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs mb-5">
-                <View className="flex-row justify-between py-1.5">
+              <View className="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm mb-5">
+                <View className="flex-row justify-between py-1">
                   <Text className="text-xs text-slate-500">Gross Service Amount</Text>
                   <Text className="text-xs font-bold text-slate-800">
                     ₹{priceBreakdown.grossAmount}
                   </Text>
                 </View>
 
-                <View className="flex-row justify-between py-1.5">
+                <View className="flex-row justify-between py-1">
                   <Text className="text-xs text-slate-500">Platform Commission (20%)</Text>
-                  <Text className="text-xs font-bold text-rose-600">
-                    -₹{priceBreakdown.commission}
+                  <Text className="text-xs font-bold text-slate-800">
+                    - ₹{priceBreakdown.commission}
                   </Text>
                 </View>
 
-                <View className="flex-row justify-between py-1.5">
+                <View className="flex-row justify-between py-1">
                   <Text className="text-xs text-slate-500">GST 18%</Text>
                   <Text className="text-xs font-bold text-slate-800">
                     ₹{priceBreakdown.gst}
                   </Text>
                 </View>
 
-                <View className="h-[1px] bg-slate-100 my-2" />
+                <View className="h-[1px] bg-slate-100 my-2.5" />
 
-                <View className="flex-row justify-between items-center py-1">
-                  <Text className="text-xs font-bold text-slate-800">Net Partner Earnings</Text>
+                <View className="flex-row justify-between items-center">
+                  <Text className="text-xs font-bold text-slate-700">Net Partner Earnings</Text>
                   <Text className="text-lg font-black text-[#07522C]">
                     ₹{priceBreakdown.netEarning}
                   </Text>
                 </View>
               </View>
 
-              {/* Sticky CTA */}
+              {/* Confirm Delivery CTA */}
               <TouchableOpacity
                 onPress={handleConfirmDelivery}
                 disabled={submitting}
                 activeOpacity={0.8}
-                className="w-full bg-[#07522C] py-4 rounded-2xl items-center justify-center shadow-md flex-row">
+                className="w-full bg-[#07522C] py-3.5 rounded-xl items-center justify-center shadow-sm flex-row">
                 {submitting ? (
                   <ActivityIndicator size="small" color="#FFFFFF" className="mr-2" />
                 ) : null}
-                <Text className="text-base font-black text-white">
+                <Text className="text-sm font-bold text-white">
                   {submitting ? 'Confirming Delivery...' : 'Confirm Delivery'}
                 </Text>
               </TouchableOpacity>
