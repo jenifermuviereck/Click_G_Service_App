@@ -10,6 +10,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import Icon from '../../components/Icon';
 import BottomNavBar from '../../components/BottomNavBar';
+import CardSkeletonLoader from '../../components/CardSkeletonLoader';
 import porterApi, { PorterOrder } from '../../common/api/porterApi';
 
 interface PorterDeliveriesScreenProps {
@@ -53,19 +54,19 @@ const PorterDeliveriesScreen: React.FC<PorterDeliveriesScreenProps> = ({
   return (
     <SafeAreaView className="flex-1 bg-white" edges={['top', 'left', 'right']}>
       {/* Top Header */}
-      <View className="flex-row items-center px-4 py-3 border-b border-slate-100 bg-white">
+      <View className="flex-row items-center px-4 py-3 bg-white">
         <TouchableOpacity
           onPress={handleBack}
           className="p-1 -ml-1 mr-2"
           activeOpacity={0.7}>
-          <Icon name="chevron-left" size={26} color="#1E293B" />
+          <Icon name="arrow-left" size={22} color="#1E293B" />
         </TouchableOpacity>
         <Text className="text-base font-bold text-slate-900">My Deliveries</Text>
       </View>
 
-      <View className="flex-1 bg-slate-50 px-4 pt-3">
-        {/* Pill Tabs Selector */}
-        <View className="flex-row items-center bg-slate-200/70 p-1 rounded-2xl mb-4">
+      <View className="flex-1 bg-[#F8FAFC] px-4 pt-2">
+        {/* Pill Tabs Selector matching Image 5 */}
+        <View className="flex-row items-center bg-white border border-slate-100 p-1 rounded-xl mb-4 shadow-xs">
           {(['Upcoming', 'In Transit', 'Completed'] as const).map(tab => {
             const isSelected = activeTab === tab;
             return (
@@ -73,12 +74,12 @@ const PorterDeliveriesScreen: React.FC<PorterDeliveriesScreenProps> = ({
                 key={tab}
                 onPress={() => setActiveTab(tab)}
                 activeOpacity={0.7}
-                className={`flex-1 py-2.5 rounded-xl items-center justify-center ${
-                  isSelected ? 'bg-white shadow-xs' : 'bg-transparent'
+                className={`flex-1 py-2 rounded-lg items-center justify-center ${
+                  isSelected ? 'bg-[#EBF6F0]' : 'bg-transparent'
                 }`}>
                 <Text
                   className={`text-xs font-bold ${
-                    isSelected ? 'text-emerald-950' : 'text-slate-500'
+                    isSelected ? 'text-[#07522C]' : 'text-slate-500'
                   }`}>
                   {tab}
                 </Text>
@@ -93,8 +94,8 @@ const PorterDeliveriesScreen: React.FC<PorterDeliveriesScreenProps> = ({
           contentContainerStyle={{ paddingBottom: 24 }}
           showsVerticalScrollIndicator={false}>
           {loading ? (
-            <View className="items-center justify-center py-12">
-              <ActivityIndicator size="small" color="#07522C" />
+            <View className="pt-1">
+              <CardSkeletonLoader variant="job-card" count={2} />
             </View>
           ) : orders.length === 0 ? (
             <View className="items-center justify-center py-12">
@@ -104,55 +105,55 @@ const PorterDeliveriesScreen: React.FC<PorterDeliveriesScreenProps> = ({
             orders.map(order => (
               <View
                 key={order.id}
-                className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs mb-4">
+                className="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm mb-4">
                 {/* Card Header */}
-                <View className="flex-row items-start justify-between pb-3 border-b border-slate-100">
+                <View className="flex-row items-start justify-between pb-2">
                   <View>
-                    <Text className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                      ORDER ID
+                    <Text className="text-[10px] font-medium text-slate-400">
+                      Order ID
                     </Text>
-                    <Text className="text-xl font-black text-slate-900 mt-0.5">{order.id}</Text>
+                    <Text className="text-xl font-black text-[#07522C] mt-0.5">
+                      {order.id.replace('#DG', '#CG')}
+                    </Text>
                   </View>
 
-                  <View className="bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
-                    <Text className="text-[11px] font-bold text-emerald-900">{activeTab}</Text>
+                  <View className="bg-[#EBF6F0] px-2.5 py-1 rounded-md">
+                    <Text className="text-[10px] font-bold text-[#07522C]">{activeTab}</Text>
                   </View>
                 </View>
 
                 {/* Pickup & Destination */}
-                <View className="py-3">
+                <View className="py-2">
                   <View className="mb-2.5">
-                    <Text className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                    <Text className="text-[10px] font-medium text-slate-400">
                       Pickup
                     </Text>
-                    <Text className="text-sm font-bold text-slate-900 mt-0.5">{order.pickup}</Text>
+                    <Text className="text-xs font-bold text-slate-900 mt-0.5">{order.pickup}</Text>
                   </View>
 
                   <View>
-                    <Text className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                    <Text className="text-[10px] font-medium text-slate-400">
                       Destination
                     </Text>
-                    <Text className="text-sm font-bold text-slate-900 mt-0.5">
+                    <Text className="text-xs font-bold text-slate-900 mt-0.5">
                       {order.destination}
                     </Text>
                   </View>
                 </View>
 
                 {/* Goods & Arrival */}
-                <View className="flex-row justify-between items-center py-2.5 border-t border-slate-100">
-                  <Text className="text-xs font-semibold text-slate-600">{order.goods}</Text>
-                  <View className="flex-row items-center">
-                    <Icon name="clock-outline" size={13} color="#07522C" />
-                    <Text className="text-xs font-bold text-emerald-900 ml-1">{order.eta}</Text>
-                  </View>
+                <Text className="text-xs font-medium text-slate-700 mt-1">{order.goods}</Text>
+                <View className="flex-row justify-between items-center mt-2.5 mb-3">
+                  <Text className="text-[11px] font-medium text-slate-400">Estimated arrival</Text>
+                  <Text className="text-xs font-bold text-[#07522C]">{order.eta}</Text>
                 </View>
 
                 {/* CTA Button */}
                 <TouchableOpacity
                   onPress={() => navigation.navigate(order.route)}
                   activeOpacity={0.8}
-                  className="mt-3 w-full bg-[#07522C] py-3.5 rounded-xl items-center justify-center shadow-xs">
-                  <Text className="text-sm font-black text-white">View Details</Text>
+                  className="w-full bg-[#07522C] py-3 rounded-xl items-center justify-center shadow-xs">
+                  <Text className="text-xs font-bold text-white">View Details</Text>
                 </TouchableOpacity>
               </View>
             ))

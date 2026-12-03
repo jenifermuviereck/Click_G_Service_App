@@ -52,10 +52,9 @@ const EarningsScreen: React.FC<EarningsScreenProps> = ({ hideBottomNav = false, 
   });
   const [transactions, setTransactions] = useState<TransactionItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [selectedTimeframe, setSelectedTimeframe] = useState('Today');
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [selectedTimeframe, setSelectedTimeframe] = useState<'Today' | 'This Week' | 'This Month'>('This Week');
 
-  const timeframeOptions = ['Weekly', 'Monthly', 'Year', '5 Years', 'Life Time'];
+  const timeframeOptions: Array<'Today' | 'This Week' | 'This Month'> = ['Today', 'This Week', 'This Month'];
 
   useEffect(() => {
     const fetchFinancialData = async () => {
@@ -117,16 +116,10 @@ const EarningsScreen: React.FC<EarningsScreenProps> = ({ hideBottomNav = false, 
   }, []);
 
   return (
-    <SafeAreaView className="flex-1 bg-slate-50" edges={['left', 'right']}>
-      {/* Top Header - Left-aligned Title with Back Button */}
-      <View className="flex-row items-center px-4 py-3.5 bg-white border-b border-slate-100">
-        <TouchableOpacity
-          onPress={() => (onBackToHome ? onBackToHome() : (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Home')))}
-          className="p-1.5 -ml-1 mr-3"
-          activeOpacity={0.7}>
-          <Icon name="arrow-left" size={24} color="#07522C" />
-        </TouchableOpacity>
-        <Text className="text-lg sm:text-xl font-bold text-slate-900">Earnings & Payments</Text>
+    <SafeAreaView className="flex-1 bg-[#F8FAFC]" edges={['left', 'right']}>
+      {/* Top Header matching Image 5 */}
+      <View className="flex-row items-center px-5 py-3.5 bg-white">
+        <Text className="text-xl font-bold text-slate-900">Earnings</Text>
       </View>
 
       {isLoading ? (
@@ -135,122 +128,102 @@ const EarningsScreen: React.FC<EarningsScreenProps> = ({ hideBottomNav = false, 
           <Text className="text-xs text-slate-500 mt-3">Loading earnings...</Text>
         </View>
       ) : (
-      <ScrollView contentContainerClassName="p-4 sm:p-5 pb-6" showsVerticalScrollIndicator={false}>
-        {/* Top 3 Summary Cards */}
-        <View className="flex-row gap-1.5 sm:gap-3 mb-4">
-          {/* Today */}
-          <View className="flex-1 bg-white rounded-2xl border border-slate-200 px-2 py-2.5 sm:p-3 shadow-sm relative z-50">
-            <View className="flex-row items-center justify-between mb-1">
-              <Text className="text-[10px] sm:text-xs text-slate-500 font-medium" numberOfLines={1}>
-                {selectedTimeframe}
-              </Text>
+      <ScrollView contentContainerClassName="p-4 pb-6" showsVerticalScrollIndicator={false}>
+        {/* Timeframe Selector Tabs: Today | This Week | This Month */}
+        <View className="flex-row items-center bg-white border border-slate-100 rounded-xl p-1 mb-4 shadow-xs">
+          {timeframeOptions.map(opt => {
+            const isSelected = selectedTimeframe === opt;
+            return (
               <TouchableOpacity
-                onPress={() => setMenuOpen(!menuOpen)}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                <Icon name="dots-vertical" size={15} color="#667085" />
+                key={opt}
+                onPress={() => setSelectedTimeframe(opt)}
+                activeOpacity={0.75}
+                className={`flex-1 py-2 rounded-lg items-center justify-center ${
+                  isSelected ? 'bg-[#07522C]' : 'bg-transparent'
+                }`}>
+                <Text
+                  className={`text-xs font-bold ${
+                    isSelected ? 'text-white' : 'text-slate-600'
+                  }`}>
+                  {opt}
+                </Text>
               </TouchableOpacity>
-            </View>
-            <Text className="text-xs sm:text-sm md:text-base font-extrabold text-slate-900" numberOfLines={1} adjustsFontSizeToFit>
-              ₹{summary.todayTotal.toLocaleString()}
-            </Text>
+            );
+          })}
+        </View>
 
-            {menuOpen && (
-              <View className="absolute top-12 left-0 right-0 bg-white border border-slate-200 rounded-xl shadow-lg z-50">
-                {timeframeOptions.map((opt, i) => (
-                  <TouchableOpacity
-                    key={opt}
-                    className={`px-3 py-2 ${
-                      i !== timeframeOptions.length - 1 ? 'border-b border-slate-100' : ''
-                    }`}
-                    onPress={() => {
-                      setSelectedTimeframe(opt);
-                      setMenuOpen(false);
-                    }}>
-                    <Text className="text-xs text-slate-700 font-medium">{opt}</Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            )}
-          </View>
-
-          {/* This month */}
-          <View className="flex-1 bg-white rounded-2xl border border-slate-200 px-2 py-2.5 sm:p-3 shadow-sm">
-            <View className="flex-row items-center justify-between mb-1">
-              <Text className="text-[10px] sm:text-xs text-slate-500 font-medium" numberOfLines={1}>
-                This month
-              </Text>
-            </View>
-            <Text className="text-xs sm:text-sm md:text-base font-extrabold text-slate-900" numberOfLines={1} adjustsFontSizeToFit>
-              ₹{summary.thisMonthTotal.toLocaleString()}
+        {/* Total Earnings Light-Green Card matching Image 5 */}
+        <View className="bg-[#EBF6F0] rounded-2xl p-4 mb-5">
+          <View className="flex-row items-center justify-between pb-3 border-b border-emerald-900/10">
+            <Text className="text-xs font-medium text-slate-700">Total earnings</Text>
+            <Text className="text-2xl font-black text-[#07522C]">
+              ₹{(selectedTimeframe === 'This Week' ? summary.thisMonthTotal : summary.todayTotal).toLocaleString()}
             </Text>
           </View>
 
-          {/* Pending Payments */}
-          <View className="flex-1 bg-white rounded-2xl border border-slate-200 px-2 py-2.5 sm:p-3 shadow-sm">
-            <View className="flex-row items-center justify-between mb-1">
-              <Text className="text-[10px] sm:text-xs text-slate-500 font-medium" numberOfLines={1}>
-                Pending
-              </Text>
-            </View>
-            <Text className="text-xs sm:text-sm md:text-base font-extrabold text-amber-700" numberOfLines={1} adjustsFontSizeToFit>
+          <View className="flex-row items-center justify-between pt-3 pb-1.5">
+            <Text className="text-xs text-slate-600">Completed deliveries</Text>
+            <Text className="text-xs font-bold text-slate-900">
+              {summary.completedJobsCount}
+            </Text>
+          </View>
+
+          <View className="flex-row items-center justify-between pt-1">
+            <Text className="text-xs text-slate-600">Pending payments</Text>
+            <Text className="text-xs font-bold text-slate-900">
               ₹{summary.pendingTotal.toLocaleString()}
             </Text>
           </View>
         </View>
 
-        {/* Commission Calculation Breakdown Card */}
-        <View className="bg-white rounded-2xl border border-slate-200 p-4 mb-4 shadow-sm">
-          <Text className="text-sm sm:text-base font-bold text-slate-900 mb-3">Earnings Breakdown</Text>
-
-          <View className="flex-row justify-between py-1.5 border-b border-slate-100">
-            <Text className="text-xs sm:text-[13px] text-slate-600">Gross Service Amount</Text>
-            <Text className="text-xs sm:text-[13px] font-semibold text-slate-900">
-              ₹{summary.grossServiceAmount.toLocaleString()}
-            </Text>
-          </View>
-
-          <View className="flex-row justify-between py-1.5 border-b border-slate-100">
-            <Text className="text-xs sm:text-[13px] text-slate-600">Platform Commission ({summary.platformCommissionRate}%)</Text>
-            <Text className="text-xs sm:text-[13px] font-semibold text-red-600">
-              - ₹{summary.platformCommissionAmount.toLocaleString()}
-            </Text>
-          </View>
-
-          <View className="flex-row justify-between pt-2.5">
-            <Text className="text-xs sm:text-[13px] font-bold text-slate-900">Net Partner Earnings</Text>
-            <Text className="text-sm sm:text-base font-extrabold text-brand-green">
-              ₹{summary.netPartnerEarnings.toLocaleString()}
-            </Text>
-          </View>
-        </View>
-
-        {/* Recent Transactions List */}
+        {/* Recent Earnings List matching Image 5 */}
         <View className="mb-4">
-          <Text className="text-sm sm:text-base font-bold text-slate-900 mb-2.5">Transaction History</Text>
-          {transactions.map(item => (
-            <TouchableOpacity
-              key={item.id}
-              className="bg-white rounded-xl border border-slate-200 p-3.5 mb-2.5 flex-row items-center justify-between shadow-sm"
-              activeOpacity={0.7}
-              onPress={() => navigation.navigate('TransactionDetails', { transaction: item })}>
-              <View className="flex-row items-center flex-1 mr-2">
-                <View className="w-9 h-9 rounded-full bg-emerald-50 items-center justify-center mr-3">
-                  <Icon name="arrow-down-left" size={18} color="#07522C" />
+          <Text className="text-sm font-bold text-slate-900 mb-3">Recent Earnings</Text>
+          {transactions.length === 0 ? (
+            <View className="bg-white rounded-2xl border border-slate-100 p-6 items-center">
+              <Text className="text-xs text-slate-400">No recent earnings found</Text>
+            </View>
+          ) : (
+            transactions.map(item => (
+              <TouchableOpacity
+                key={item.id}
+                className="bg-white rounded-2xl border border-slate-100 p-4 mb-3 shadow-xs"
+                activeOpacity={0.7}
+                onPress={() => navigation.navigate('TransactionDetails', { transaction: item })}>
+                <View className="flex-row items-center justify-between mb-1">
+                  <Text className="text-xs font-bold text-slate-900">
+                    {item.bookingRef}
+                  </Text>
+                  <Text className="text-sm font-black text-[#07522C]">
+                    ₹{item.amount.toLocaleString()}
+                  </Text>
                 </View>
-                <View className="flex-1">
-                  <Text className="text-xs sm:text-sm font-bold text-slate-900" numberOfLines={1}>{item.title}</Text>
-                  <Text className="text-[10px] sm:text-xs text-slate-500">{item.dateStr} • {item.timeStr}</Text>
-                </View>
-              </View>
 
-              <View className="items-end">
-                <Text className="text-xs sm:text-sm font-bold text-brand-green">+ ₹{item.amount.toLocaleString()}</Text>
-                <Text className={`text-[10px] font-semibold ${item.status === 'Paid' ? 'text-emerald-700' : 'text-amber-700'}`}>
-                  {item.status}
-                </Text>
-              </View>
-            </TouchableOpacity>
-          ))}
+                <View className="flex-row items-end justify-between">
+                  <View className="flex-1 mr-3">
+                    <Text className="text-xs font-semibold text-slate-700" numberOfLines={1}>
+                      {item.title}
+                    </Text>
+                    <Text className="text-[10px] text-slate-400 mt-1">
+                      {item.dateStr} · {item.timeStr}
+                    </Text>
+                  </View>
+
+                  <View
+                    className={`px-2.5 py-0.5 rounded-md ${
+                      item.status === 'Paid' ? 'bg-[#EBF6F0]' : 'bg-amber-50'
+                    }`}>
+                    <Text
+                      className={`text-[10px] font-bold ${
+                        item.status === 'Paid' ? 'text-[#07522C]' : 'text-amber-700'
+                      }`}>
+                      {item.status}
+                    </Text>
+                  </View>
+                </View>
+              </TouchableOpacity>
+            ))
+          )}
         </View>
       </ScrollView>
       )}

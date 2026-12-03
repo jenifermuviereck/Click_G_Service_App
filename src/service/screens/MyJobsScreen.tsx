@@ -10,6 +10,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import Icon from '../../components/Icon';
 import BottomNavBar from '../../components/BottomNavBar';
+import CardSkeletonLoader from '../../components/CardSkeletonLoader';
 import { useJobs } from '../../context/JobContext';
 import { ServiceRequest } from '../../types';
 
@@ -94,6 +95,12 @@ const MyJobsScreen: React.FC<MyJobsScreenProps> = ({ hideBottomNav = false, onBa
               colors={['#07522C']}
             />
           }>
+          {refreshing && (
+            <View className="mb-3">
+              <CardSkeletonLoader variant="job-card" count={2} />
+            </View>
+          )}
+
           {/* Upcoming Tab */}
           {activeTab === 'Upcoming' && (
             <View>

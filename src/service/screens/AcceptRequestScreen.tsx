@@ -7,11 +7,13 @@ import {
   Modal,
   Linking,
   Platform,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import Icon from '../../components/Icon';
 import BottomNavBar from '../../components/BottomNavBar';
+import CardSkeletonLoader from '../../components/CardSkeletonLoader';
 import { useJobs } from '../../context/JobContext';
 import { ServiceRequest } from '../../types';
 import showNotification from '../../common/utils/notification';
@@ -22,11 +24,16 @@ const AcceptRequestScreen = () => {
 
   const [rejectModalVisible, setRejectModalVisible] = useState(false);
   const [selectedJobToReject, setSelectedJobToReject] = useState<ServiceRequest | null>(null);
+  const [acceptingId, setAcceptingId] = useState<string | null>(null);
 
   const handleAccept = (item: ServiceRequest) => {
-    const accepted = acceptJob(item.id);
-    showNotification(`Job ${item.bookingRef} accepted`);
-    navigation.navigate('ActiveJob', { job: accepted || item });
+    setAcceptingId(item.id);
+    setTimeout(() => {
+      const accepted = acceptJob(item.id);
+      showNotification(`Job ${item.bookingRef} accepted`);
+      setAcceptingId(null);
+      navigation.navigate('ActiveJob', { job: accepted || item });
+    }, 350);
   };
 
   const handleOpenRejectModal = (item: ServiceRequest) => {
@@ -127,9 +134,13 @@ const AcceptRequestScreen = () => {
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  className="flex-1 h-11 rounded-xl bg-brand-green items-center justify-center shadow-sm"
+                  className="flex-1 h-11 rounded-xl bg-brand-green items-center justify-center shadow-sm flex-row"
                   activeOpacity={0.88}
+                  disabled={Boolean(acceptingId)}
                   onPress={() => handleAccept(item)}>
+                  {acceptingId === item.id ? (
+                    <ActivityIndicator size="small" color="#FFFFFF" className="mr-1.5" />
+                  ) : null}
                   <Text className="text-xs sm:text-sm font-bold text-white">Accept Job</Text>
                 </TouchableOpacity>
               </View>

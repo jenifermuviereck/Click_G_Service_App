@@ -115,10 +115,10 @@ const NotificationScreen = () => {
           return (
             <TouchableOpacity
               key={item.id}
-              className={`rounded-2xl p-4 mb-3 border ${
+              className={`rounded-2xl p-4 mb-3 ${
                 item.read
-                  ? 'bg-white border-slate-200'
-                  : 'bg-emerald-50/40 border-emerald-200 shadow-sm'
+                  ? 'bg-white border border-slate-100'
+                  : 'bg-[#F2FBF6] border-0 shadow-sm'
               }`}
               activeOpacity={0.8}
               onPress={() => {
