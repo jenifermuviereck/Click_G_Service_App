@@ -52,21 +52,42 @@ const BankDetailsScreen = () => {
           }
         }
 
-        // 2. Fetch full profile from API (ready for when backend includes bank in GET /profile)
+        // 2. Fetch saved bank details from GET /api/v1/person/profile/bank
+        try {
+          const bankRes = await profileApi.getBankDetails();
+          if (bankRes.success && bankRes.data && isMounted) {
+            const b = bankRes.data;
+            if (b.accountHolderName) setAccountHolder(b.accountHolderName);
+            if (b.accountNumber) setAccountNumber(b.accountNumber);
+            if (b.ifscCode) setIfscCode(b.ifscCode);
+            const masked =
+              b.bankAccountMasked ||
+              (b.accountNumber ? `•••• ${b.accountNumber.slice(-4)}` : null);
+            if (masked) {
+              setCurrentAccountDisplay(`${b.bankName || 'Bank'} ${masked}`);
+            }
+          }
+        } catch (bankErr) {
+          console.warn('[BankDetailsScreen] getBankDetails error:', bankErr);
+        }
+
+        // 3. Fetch full profile from API for fallback fullName
         const profileRes = await profileApi.getProfile();
         let fallbackName = '';
         if (profileRes.success && profileRes.data && isMounted) {
           const p = profileRes.data as any;
           if (p.fullName) fallbackName = p.fullName;
           if (p.bank) {
-            if (p.bank.accountHolderName) setAccountHolder(p.bank.accountHolderName);
-            if (p.bank.accountNumber) setAccountNumber(p.bank.accountNumber);
-            if (p.bank.ifscCode) setIfscCode(p.bank.ifscCode);
+            if (p.bank.accountHolderName) setAccountHolder(prev => prev || p.bank.accountHolderName);
+            if (p.bank.accountNumber) setAccountNumber(prev => prev || p.bank.accountNumber);
+            if (p.bank.ifscCode) setIfscCode(prev => prev || p.bank.ifscCode);
             const masked =
               p.bank.bankAccountMasked ||
               (p.bank.accountNumber ? `•••• ${p.bank.accountNumber.slice(-4)}` : null);
             if (masked) {
-              setCurrentAccountDisplay(`${p.bank.bankName || 'Bank'} ${masked}`);
+              setCurrentAccountDisplay(prev =>
+                prev === 'Not configured yet' ? `${p.bank.bankName || 'Bank'} ${masked}` : prev,
+              );
             }
           }
         }

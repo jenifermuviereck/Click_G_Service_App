@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   View,
   Text,
+  TextInput,
   TouchableOpacity,
   ScrollView,
   Platform,
@@ -12,7 +13,9 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation, useRoute } from '@react-navigation/native';
 import Icon from '../../components/Icon';
 import UploadPickerModal, { PickedFile } from '../../components/UploadPickerModal';
+import ExtraWorkModal from '../components/ExtraWorkModal';
 import { useJobs } from '../../context/JobContext';
+import jobsApi from '../../common/api/jobsApi';
 import showNotification from '../../common/utils/notification';
 import BottomNavBar from '../../components/BottomNavBar';
 
@@ -39,7 +42,10 @@ const CompleteServiceScreen = () => {
   const [isCustomerChecked, setIsCustomerChecked] = useState(true);
   const [beforePhotos, setBeforePhotos] = useState<string[]>([]);
   const [afterPhotos, setAfterPhotos] = useState<string[]>([]);
+  const [completionNotes, setCompletionNotes] = useState('');
   const [uploadTarget, setUploadTarget] = useState<'before' | 'after' | null>(null);
+  const [extraWorkModalVisible, setExtraWorkModalVisible] = useState(false);
+  const [extraCharges, setExtraCharges] = useState<number>(job.additionalCharges || 0);
   const [submitting, setSubmitting] = useState(false);
 
   const handlePhotoPicked = (file: PickedFile) => {
@@ -65,18 +71,42 @@ const CompleteServiceScreen = () => {
     }
   };
 
-  const handleSubmitCompletion = () => {
+  const uploadEvidencePhotos = async (uris: string[], mediaType: 'BEFORE_WORK' | 'AFTER_WORK') => {
+    if (!job.id || uris.length === 0) return;
+    await Promise.allSettled(
+      uris.map((uri, idx) => {
+        const fd = new FormData();
+        fd.append('mediaType', mediaType);
+        fd.append('file', {
+          uri,
+          type: 'image/jpeg',
+          name: `${mediaType.toLowerCase()}_${idx + 1}.jpg`,
+        } as any);
+        return jobsApi.uploadJobEvidence(job.id, fd);
+      }),
+    );
+  };
+
+  const handleSubmitCompletion = async () => {
     if (!isCustomerChecked) {
       showNotification('Please confirm work is verified with customer');
       return;
     }
 
-    setSubmitting(true);
-    setTimeout(() => {
-      const completed = completeJob(job.id);
-      setSubmitting(false);
+    try {
+      setSubmitting(true);
+      await Promise.all([
+        uploadEvidencePhotos(beforePhotos, 'BEFORE_WORK'),
+        uploadEvidencePhotos(afterPhotos, 'AFTER_WORK'),
+      ]);
+      const notesToSend = completionNotes.trim() || 'Work completed successfully';
+      const completed = completeJob(job.id, notesToSend);
       navigation.navigate('CompletionConfirmed', { job: completed || job });
-    }, 400);
+    } catch (err: any) {
+      showNotification(err?.message || 'Error submitting completion', 'error');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -207,6 +237,45 @@ const CompleteServiceScreen = () => {
           </Text>
         </TouchableOpacity>
 
+        {/* Completion Notes (Optional) */}
+        <View className="mb-4">
+          <Text className="text-xs sm:text-sm font-bold text-slate-800 mb-2">
+            Completion Notes (Optional)
+          </Text>
+          <TextInput
+            value={completionNotes}
+            onChangeText={setCompletionNotes}
+            placeholder="Add remarks about work completed..."
+            placeholderTextColor="#98A2B3"
+            multiline
+            numberOfLines={3}
+            maxLength={1000}
+            className="w-full bg-white border border-slate-200 rounded-xl p-3 text-xs text-slate-800"
+            style={{ minHeight: 68, textAlignVertical: 'top' }}
+          />
+        </View>
+
+        {/* Extra Work & Direct Collection Trigger */}
+        <TouchableOpacity
+          onPress={() => setExtraWorkModalVisible(true)}
+          activeOpacity={0.8}
+          className="flex-row items-center justify-between bg-white rounded-xl border border-slate-200 p-3.5 mb-4">
+          <View className="flex-row items-center">
+            <Icon name="plus-circle-outline" size={18} color="#07522C" style={{ marginRight: 8 }} />
+            <Text className="text-xs sm:text-[13px] font-bold text-slate-800">
+              Extra Work &amp; Additional Charges
+            </Text>
+          </View>
+          <View className="flex-row items-center">
+            {extraCharges > 0 && (
+              <Text className="text-xs font-bold text-brand-green mr-1.5">
+                ₹{extraCharges.toLocaleString()}
+              </Text>
+            )}
+            <Icon name="chevron-right" size={18} color="#64748B" />
+          </View>
+        </TouchableOpacity>
+
         {/* Price Breakdown Card */}
         <View className="bg-white rounded-2xl border border-slate-200 p-4 mb-4 shadow-sm">
           <View className="flex-row justify-between py-1.5 border-b border-slate-100">
@@ -224,7 +293,7 @@ const CompleteServiceScreen = () => {
           <View className="flex-row justify-between py-1.5 border-b border-slate-100">
             <Text className="text-xs sm:text-[13px] text-slate-600">Additional Charges</Text>
             <Text className="text-xs sm:text-[13px] font-semibold text-slate-900">
-              ₹{(job.additionalCharges ?? 500).toLocaleString()}
+              ₹{extraCharges.toLocaleString()}
             </Text>
           </View>
           <View className="flex-row justify-between py-1.5 border-b border-slate-100">
@@ -269,6 +338,13 @@ const CompleteServiceScreen = () => {
         onPick={handlePhotoPicked}
         title={uploadTarget === 'before' ? 'Upload Before-Service Photo' : 'Upload After-Service Photo'}
         allowDocs={false}
+      />
+
+      <ExtraWorkModal
+        visible={extraWorkModalVisible}
+        onClose={() => setExtraWorkModalVisible(false)}
+        jobId={job.id}
+        onUpdated={total => setExtraCharges(total)}
       />
     </SafeAreaView>
   );

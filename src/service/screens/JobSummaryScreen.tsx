@@ -1,14 +1,16 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
   TouchableOpacity,
   ScrollView,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import Icon from '../../components/Icon';
 import BottomNavBar from '../../components/BottomNavBar';
+import jobsApi from '../../common/api/jobsApi';
 
 const JobSummaryScreen = () => {
   const insets = useSafeAreaInsets();
@@ -16,7 +18,8 @@ const JobSummaryScreen = () => {
   const route = useRoute<any>();
 
   const rawJob = route?.params?.job || {};
-  const job = {
+  const [loading, setLoading] = useState(false);
+  const [job, setJob] = useState({
     title: rawJob.category || rawJob.title || 'Completed Service',
     bookingRef: rawJob.bookingRef || 'CG-JOB',
     completedOn: rawJob.completedAt || rawJob.scheduledTime || 'Recently',
@@ -28,20 +31,79 @@ const JobSummaryScreen = () => {
     netEarnings: Number(rawJob.netEarnings ?? rawJob.estimatedEarnings ?? rawJob.price ?? 0),
     paymentStatus: rawJob.paymentStatus || 'Settled',
     txRef: rawJob.txRef || 'TX-COMPLETED',
-    payoutAccount: rawJob.payoutAccount || 'Bank Payout',
-  };
+    payoutAccount: rawJob.payoutAccount || 'Direct Bank Payout',
+  });
+
+  useEffect(() => {
+    let isMounted = true;
+    const fetchLiveJob = async () => {
+      if (!rawJob.id && !rawJob.bookingRef) return;
+      try {
+        setLoading(true);
+        const res = rawJob.id
+          ? await jobsApi.getJobDetail(rawJob.id)
+          : await jobsApi.getJobByNo(rawJob.bookingRef);
+
+        if (res.success && res.data && isMounted) {
+          const d = res.data;
+          const firstItem = d.booking?.items?.[0];
+          const addr = d.booking?.address;
+          const areaStr = addr
+            ? [addr.addressLine1, addr.addressLine2, addr.city, addr.pincode]
+                .filter(Boolean)
+                .join(', ')
+            : '';
+          const gross = firstItem?.totalPrice ? parseFloat(firstItem.totalPrice) : job.grossAmount;
+          const comm = gross ? Math.round(gross * 0.2) : job.commission;
+          const net = gross ? Math.round(gross * 0.8) : job.netEarnings;
+
+          setJob(prev => ({
+            ...prev,
+            title: firstItem?.serviceName || prev.title,
+            bookingRef: d.jobNo || d.booking?.bookingNo || prev.bookingRef,
+            completedOn: d.completedAt
+              ? new Date(d.completedAt).toLocaleString([], {
+                  month: 'short',
+                  day: 'numeric',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })
+              : prev.completedOn,
+            customer: d.booking?.customerName || prev.customer,
+            area: areaStr || prev.area,
+            description: d.completionNotes || d.booking?.customerNotes || prev.description,
+            grossAmount: gross,
+            commission: comm,
+            netEarnings: net,
+          }));
+        }
+      } catch (err) {
+        console.warn('[JobSummaryScreen] getJobDetail warning:', err);
+      } finally {
+        if (isMounted) setLoading(false);
+      }
+    };
+
+    fetchLiveJob();
+    return () => {
+      isMounted = false;
+    };
+  }, [rawJob.id, rawJob.bookingRef]);
 
   return (
     <SafeAreaView className="flex-1 bg-white" edges={['top', 'left', 'right']}>
       {/* Top Header - Left-aligned Title with Back Button */}
-      <View className="flex-row items-center px-4 py-3.5 bg-white border-b border-slate-100">
-        <TouchableOpacity
-          onPress={() => navigation.goBack()}
-          className="p-1.5 -ml-1 mr-3"
-          activeOpacity={0.7}>
-          <Icon name="arrow-left" size={24} color="#07522C" />
-        </TouchableOpacity>
-        <Text className="text-lg sm:text-xl font-bold text-slate-900">Job Summary</Text>
+      <View className="flex-row items-center justify-between px-4 py-3.5 bg-white border-b border-slate-100">
+        <View className="flex-row items-center">
+          <TouchableOpacity
+            onPress={() => navigation.goBack()}
+            className="p-1.5 -ml-1 mr-3"
+            activeOpacity={0.7}>
+            <Icon name="arrow-left" size={24} color="#07522C" />
+          </TouchableOpacity>
+          <Text className="text-lg sm:text-xl font-bold text-slate-900">Job Summary</Text>
+        </View>
+        {loading && <ActivityIndicator size="small" color="#07522C" />}
       </View>
 
       <View className="flex-1 bg-slate-50">

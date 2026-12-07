@@ -32,28 +32,30 @@ export async function getStoredFCMToken(): Promise<string | null> {
 }
 
 /**
- * Sends the FCM device token to the backend.
- * Tries the dedicated device endpoint first, then falls back to profile patch.
+ * Retrieves the cached FCM token from local storage, or fetches a fresh one from Firebase.
+ * Never throws; returns undefined if unavailable.
+ */
+export async function getDeviceFcmToken(): Promise<string | undefined> {
+  try {
+    const cached = await AsyncStorage.getItem(FCM_TOKEN_STORAGE_KEY);
+    if (cached) return cached;
+
+    const fresh = await getFCMToken();
+    if (fresh) {
+      await AsyncStorage.setItem(FCM_TOKEN_STORAGE_KEY, fresh);
+      return fresh;
+    }
+    return undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Sends the FCM device token to the backend via PATCH /api/v1/person/profile.
  */
 export async function sendTokenToBackend(token: string): Promise<boolean> {
   try {
-    // 1. Try dedicated device registration endpoint
-    const res = await apiClient.post(
-      ENDPOINTS.NOTIFICATIONS.REGISTER_DEVICE,
-      {
-        fcmToken: token,
-        platform: Platform.OS,
-        appType: 'PERSON_APP',
-      },
-      { timeoutMs: 5000 },
-    );
-
-    if (res.success) {
-      console.log('[DeviceToken] Successfully registered with backend /device/register');
-      return true;
-    }
-
-    // 2. Fallback: Include token in profile patch
     const patchRes = await apiClient.patch(
       ENDPOINTS.PROFILE.UPDATE,
       {
@@ -63,11 +65,11 @@ export async function sendTokenToBackend(token: string): Promise<boolean> {
     );
 
     if (patchRes.success) {
-      console.log('[DeviceToken] Synced token via PATCH /profile');
+      console.log('[DeviceToken] Synced fcmToken via PATCH /profile');
       return true;
     }
 
-    console.log('[DeviceToken] Token cached locally; will sync when backend endpoint is ready');
+    console.log('[DeviceToken] Token cached locally; will sync when authenticated');
     return false;
   } catch (error) {
     console.warn('[DeviceToken] Non-blocking error while syncing token with backend:', error);
@@ -113,6 +115,7 @@ export function setupTokenRefreshListener(): () => void {
 
 export default {
   getStoredFCMToken,
+  getDeviceFcmToken,
   sendTokenToBackend,
   syncDeviceToken,
   setupTokenRefreshListener,

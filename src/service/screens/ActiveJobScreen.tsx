@@ -2,15 +2,18 @@ import React, { useState } from 'react';
 import {
   View,
   Text,
+  TextInput,
   TouchableOpacity,
   ScrollView,
   Linking,
   Platform,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import Icon from '../../components/Icon';
 import { useJobs } from '../../context/JobContext';
+import jobsApi from '../../common/api/jobsApi';
 import showNotification from '../../common/utils/notification';
 import BottomNavBar from '../../components/BottomNavBar';
 import ArrivalAnimationModal from '../../porter/components/ArrivalAnimationModal';
@@ -19,9 +22,12 @@ const ActiveJobScreen = () => {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
-  const { activeJob } = useJobs();
+  const { activeJob, setActiveJobDirectly } = useJobs();
   const [timelineExpanded, setTimelineExpanded] = useState(false);
   const [arrivalModalVisible, setArrivalModalVisible] = useState(false);
+  const [jobStage, setJobStage] = useState<'accepted' | 'en_route' | 'arrived' | 'in_progress'>('accepted');
+  const [startOtp, setStartOtp] = useState('');
+  const [actionLoading, setActionLoading] = useState(false);
 
   const rawJob = route?.params?.job || activeJob;
 
@@ -84,14 +90,63 @@ const ActiveJobScreen = () => {
     Linking.openURL(`tel:${job.customerPhone}`);
   };
 
-  const handleStartNavigation = () => {
+  const handleStartNavigation = async () => {
+    try {
+      setActionLoading(true);
+      if (job.id) {
+        await jobsApi.transitionEnRoute(job.id).catch(() => null);
+      }
+      setJobStage('en_route');
+      showNotification('En route to customer location', 'info');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleMarkArrived = () => {
     setArrivalModalVisible(true);
   };
 
-  const handleArrivalComplete = () => {
+  const handleArrivalComplete = async () => {
     setArrivalModalVisible(false);
-    showNotification('Arrived at customer location');
-    navigation.navigate('CompleteService', { job });
+    try {
+      setActionLoading(true);
+      if (job.id) {
+        await jobsApi.transitionArrived(job.id).catch(() => null);
+      }
+      setJobStage('arrived');
+      showNotification('Arrived at customer location. Enter customer OTP to start work.');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleVerifyStartOtp = async () => {
+    const cleanOtp = startOtp.trim();
+    if (!/^\d{4,8}$/.test(cleanOtp)) {
+      showNotification('Please enter the 4 to 8 digit customer start OTP', 'warning');
+      return;
+    }
+
+    try {
+      setActionLoading(true);
+      if (job.id) {
+        const res = await jobsApi.startJobWithOtp(job.id, cleanOtp);
+        if (!res.success && res.statusCode && res.statusCode >= 400) {
+          showNotification(res.message || 'Invalid customer start OTP', 'error');
+          return;
+        }
+      }
+      setJobStage('in_progress');
+      const updated = { ...rawJob, status: 'in_progress' as const };
+      setActiveJobDirectly(updated);
+      showNotification('Work started!', 'success');
+      navigation.navigate('CompleteService', { job: updated });
+    } catch (err: any) {
+      showNotification(err?.message || 'Failed to verify start OTP', 'error');
+    } finally {
+      setActionLoading(false);
+    }
   };
 
   return (
@@ -191,10 +246,10 @@ const ActiveJobScreen = () => {
             ) : (
               <View>
                 {[
-                  { step: 1, title: 'Accepted', time: job.acceptedAt, current: true },
-                  { step: 2, title: 'On the Way', time: 'Pending', current: false },
-                  { step: 3, title: 'Arrived', time: 'Pending', current: false },
-                  { step: 4, title: 'Service Started', time: 'Pending', current: false },
+                  { step: 1, title: 'Accepted', time: job.acceptedAt, current: jobStage === 'accepted' },
+                  { step: 2, title: 'On the Way', time: jobStage === 'en_route' ? 'In transit' : jobStage === 'accepted' ? 'Pending' : 'Done', current: jobStage === 'en_route' },
+                  { step: 3, title: 'Arrived', time: jobStage === 'arrived' ? 'At location' : jobStage === 'in_progress' ? 'Done' : 'Pending', current: jobStage === 'arrived' },
+                  { step: 4, title: 'Service Started', time: jobStage === 'in_progress' ? 'In progress' : 'Enter Start OTP', current: jobStage === 'in_progress' },
                   { step: 5, title: 'Service Completed', time: 'Submit completion to finish', current: false },
                 ].map((item, idx) => (
                   <View
@@ -240,18 +295,70 @@ const ActiveJobScreen = () => {
               </View>
             )}
           </View>
+          {/* Customer Start OTP Card (shown once arrived) */}
+          {jobStage === 'arrived' && (
+            <View className="bg-white rounded-2xl border border-emerald-200 p-4 mb-4 shadow-sm">
+              <Text className="text-sm font-bold text-slate-900 mb-1">Customer Start OTP</Text>
+              <Text className="text-xs text-slate-500 mb-3">
+                Ask the customer for the 4 to 8 digit start OTP to begin work.
+              </Text>
+              <TextInput
+                value={startOtp}
+                onChangeText={v => setStartOtp(v.replace(/[^0-9]/g, '').slice(0, 8))}
+                placeholder="Enter Start OTP (e.g. 48291)"
+                placeholderTextColor="#94A3B8"
+                keyboardType="number-pad"
+                maxLength={8}
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 h-12 text-sm font-bold text-slate-900 tracking-widest"
+              />
+            </View>
+          )}
         </ScrollView>
       </View>
 
-      {/* Bottom Start Navigation Button */}
-      <View
-        className="p-4 bg-white border-t border-slate-100">
-        <TouchableOpacity
-          className="bg-brand-green w-full h-12 rounded-xl items-center justify-center shadow-md shadow-brand-green/20"
-          activeOpacity={0.88}
-          onPress={handleStartNavigation}>
-          <Text className="text-white text-[15px] font-bold">Start Navigation</Text>
-        </TouchableOpacity>
+      {/* Bottom Action Button */}
+      <View className="p-4 bg-white border-t border-slate-100">
+        {jobStage === 'accepted' && (
+          <TouchableOpacity
+            className="bg-brand-green w-full h-12 rounded-xl items-center justify-center shadow-md shadow-brand-green/20 flex-row"
+            activeOpacity={0.88}
+            disabled={actionLoading}
+            onPress={handleStartNavigation}>
+            {actionLoading && <ActivityIndicator size="small" color="#FFFFFF" className="mr-2" />}
+            <Text className="text-white text-[15px] font-bold">Start Navigation</Text>
+          </TouchableOpacity>
+        )}
+
+        {jobStage === 'en_route' && (
+          <TouchableOpacity
+            className="bg-brand-green w-full h-12 rounded-xl items-center justify-center shadow-md shadow-brand-green/20 flex-row"
+            activeOpacity={0.88}
+            disabled={actionLoading}
+            onPress={handleMarkArrived}>
+            {actionLoading && <ActivityIndicator size="small" color="#FFFFFF" className="mr-2" />}
+            <Text className="text-white text-[15px] font-bold">Mark as Arrived</Text>
+          </TouchableOpacity>
+        )}
+
+        {jobStage === 'arrived' && (
+          <TouchableOpacity
+            className="bg-brand-green w-full h-12 rounded-xl items-center justify-center shadow-md shadow-brand-green/20 flex-row"
+            activeOpacity={0.88}
+            disabled={actionLoading}
+            onPress={handleVerifyStartOtp}>
+            {actionLoading && <ActivityIndicator size="small" color="#FFFFFF" className="mr-2" />}
+            <Text className="text-white text-[15px] font-bold">Verify OTP &amp; Start Work</Text>
+          </TouchableOpacity>
+        )}
+
+        {jobStage === 'in_progress' && (
+          <TouchableOpacity
+            className="bg-brand-green w-full h-12 rounded-xl items-center justify-center shadow-md shadow-brand-green/20"
+            activeOpacity={0.88}
+            onPress={() => navigation.navigate('CompleteService', { job })}>
+            <Text className="text-white text-[15px] font-bold">Proceed to Complete</Text>
+          </TouchableOpacity>
+        )}
       </View>
 
       {/* Arrival Animation Modal */}

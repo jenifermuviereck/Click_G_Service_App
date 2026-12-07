@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   View,
   Text,
+  TextInput,
   TouchableOpacity,
   ScrollView,
   Modal,
@@ -24,6 +25,7 @@ const AcceptRequestScreen = () => {
 
   const [rejectModalVisible, setRejectModalVisible] = useState(false);
   const [selectedJobToReject, setSelectedJobToReject] = useState<ServiceRequest | null>(null);
+  const [rejectReason, setRejectReason] = useState('');
   const [acceptingId, setAcceptingId] = useState<string | null>(null);
 
   const handleAccept = (item: ServiceRequest) => {
@@ -38,16 +40,23 @@ const AcceptRequestScreen = () => {
 
   const handleOpenRejectModal = (item: ServiceRequest) => {
     setSelectedJobToReject(item);
+    setRejectReason('');
     setRejectModalVisible(true);
   };
 
   const handleConfirmReject = () => {
+    const trimmedReason = rejectReason.trim();
+    if (trimmedReason.length < 5) {
+      showNotification('Please enter a reason (at least 5 characters)', 'warning');
+      return;
+    }
     if (selectedJobToReject) {
-      rejectJob(selectedJobToReject.id);
+      rejectJob(selectedJobToReject.id, trimmedReason);
       showNotification(`Request ${selectedJobToReject.bookingRef} rejected`);
     }
     setRejectModalVisible(false);
     setSelectedJobToReject(null);
+    setRejectReason('');
   };
 
   const handleCall = (phoneNumber: string) => {
@@ -168,9 +177,21 @@ const AcceptRequestScreen = () => {
             <Text className="text-xs font-semibold text-brand-green mb-2">
               {selectedJobToReject?.category} • {selectedJobToReject?.bookingRef}
             </Text>
-            <Text className="text-xs sm:text-[13px] text-slate-500 mb-6 leading-5">
-              This request will be removed from your list. You won't be assigned this job.
+            <Text className="text-xs sm:text-[13px] text-slate-500 mb-3 leading-5">
+              This request will be removed from your list. Please provide a reason for declining:
             </Text>
+
+            <TextInput
+              value={rejectReason}
+              onChangeText={setRejectReason}
+              placeholder="Reason for declining (min 5 chars)..."
+              placeholderTextColor="#98A2B3"
+              multiline
+              numberOfLines={3}
+              maxLength={500}
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-900 mb-5"
+              style={{ minHeight: 72, textAlignVertical: 'top' }}
+            />
 
             <TouchableOpacity
               className="bg-red-600 w-full h-12 rounded-xl items-center justify-center mb-2.5 shadow-sm"

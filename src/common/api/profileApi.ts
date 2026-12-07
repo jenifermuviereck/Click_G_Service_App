@@ -103,11 +103,23 @@ export const getProfile = async (): Promise<ApiResponse<PersonProfile>> => {
   return apiClient.get<PersonProfile>(ENDPOINTS.PROFILE.GET);
 };
 
+export interface BankDetailsResponse {
+  accountHolderName?: string;
+  accountNumber?: string;
+  bankAccountMasked?: string;
+  ifscCode?: string;
+  bankName?: string;
+  upiVpa?: string;
+  upiId?: string;
+  googlePayUpiId?: string;
+  phonePeUpiId?: string;
+}
+
 /**
- * Updates basic profile fields
+ * Updates basic profile fields (including optional fcmToken)
  */
 export const updateProfile = async (
-  data: Partial<{ fullName: string; email: string; experienceYears: number }>,
+  data: Partial<{ fullName: string; email: string; experienceYears: number; fcmToken: string }>,
 ): Promise<ApiResponse<PersonProfile>> => {
   return apiClient.patch<PersonProfile>(ENDPOINTS.PROFILE.UPDATE, data);
 };
@@ -140,6 +152,13 @@ export const updateAddress = async (data: AddressPayload): Promise<ApiResponse> 
     experienceInYears: typeof data.experienceInYears === 'number' ? data.experienceInYears : undefined,
   };
   return apiClient.patch(ENDPOINTS.PROFILE.ADDRESS, payload);
+};
+
+/**
+ * Retrieves saved bank & payout details for authenticated professional
+ */
+export const getBankDetails = async (): Promise<ApiResponse<BankDetailsResponse>> => {
+  return apiClient.get<BankDetailsResponse>(ENDPOINTS.PROFILE.BANK);
 };
 
 /**
@@ -218,6 +237,7 @@ export default {
   uploadAvatar,
   uploadKycDocument,
   updateAddress,
+  getBankDetails,
   updateBankDetails,
   updateKycDetails,
   updateWorkSelection,

@@ -121,8 +121,11 @@ export const JobProvider = ({ children }: { children: ReactNode }) => {
 
     try {
       // Parallel queries across status buckets
-      const [assignedRes, activeRes, completedRes, attendanceRes] = await Promise.all([
+      const [assignedRes, acceptedRes, enRouteRes, arrivedRes, activeRes, completedRes, attendanceRes] = await Promise.all([
         jobsApi.getJobs('ASSIGNED', 1, 20),
+        jobsApi.getJobs('ACCEPTED', 1, 10),
+        jobsApi.getJobs('EN_ROUTE', 1, 10),
+        jobsApi.getJobs('ARRIVED', 1, 10),
         jobsApi.getJobs('IN_PROGRESS', 1, 10),
         jobsApi.getJobs('COMPLETED', 1, 10),
         attendanceApi.getCurrentAttendance(),
@@ -137,11 +140,14 @@ export const JobProvider = ({ children }: { children: ReactNode }) => {
         setRequests([]);
       }
 
-      // 2. Process Active / In-Progress jobs
-      let activeTotal = 0;
-      if (activeRes.success && activeRes.data?.items && activeRes.data.items.length > 0) {
-        setActiveJob(mapBackendJobToServiceRequest(activeRes.data.items[0]));
-        activeTotal = activeRes.data.total ?? activeRes.data.items.length;
+      // 2. Process Active / In-Progress jobs (including ACCEPTED, EN_ROUTE, ARRIVED)
+      const ongoingBuckets = [activeRes, arrivedRes, enRouteRes, acceptedRes];
+      const ongoingItems: PersonJobDetail[] = ongoingBuckets.flatMap(r =>
+        r.success && r.data?.items ? r.data.items : [],
+      );
+      const activeTotal = ongoingItems.length;
+      if (ongoingItems.length > 0) {
+        setActiveJob(mapBackendJobToServiceRequest(ongoingItems[0]));
       } else {
         setActiveJob(null);
       }

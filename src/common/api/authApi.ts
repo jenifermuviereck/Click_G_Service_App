@@ -9,6 +9,7 @@
 import apiClient, { ApiResponse } from './apiClient';
 import { ENDPOINTS } from './endPoint';
 import { UserProfile, RegistrationData } from '../../types';
+import { getDeviceFcmToken } from '../../services/notifications/deviceTokenService';
 
 export interface SendOtpRequest {
   /** 10-digit mobile number of the serviceman */
@@ -23,6 +24,8 @@ export interface VerifyOtpRequest {
   mobile: string;
   /** 5-digit numeric OTP code received via SMS */
   otp: string;
+  /** Optional FCM device token for push notifications */
+  fcmToken?: string;
 }
 
 export interface ProProfileSummary {
@@ -188,11 +191,13 @@ export const verifyOtp = async (
 
   // 1. Try real backend verification first if active
   try {
+    const fcmToken = data.fcmToken || (await getDeviceFcmToken());
     const res = await apiClient.post<ProLoginResponse>(
       ENDPOINTS.AUTH.VERIFY_OTP,
       {
         phone: cleanPhone,
         otp: enteredOtp,
+        ...(fcmToken ? { fcmToken } : {}),
       },
       { skipAuth: true },
     );
@@ -265,9 +270,11 @@ export const registerApplicantApi = async (
   phone: string,
   fullName: string,
   email?: string,
+  fcmToken?: string,
 ): Promise<AuthApiResponse<{ cooldownSeconds?: number; expiresInSeconds?: number; mockOtp?: string }>> => {
   const cleanPhone = formatPhoneNumber(phone);
   try {
+    const resolvedFcmToken = fcmToken || (await getDeviceFcmToken());
     const res = await apiClient.post<{
       success: boolean;
       message: string;
@@ -280,6 +287,7 @@ export const registerApplicantApi = async (
         phone: cleanPhone,
         fullName,
         email: email || undefined,
+        ...(resolvedFcmToken ? { fcmToken: resolvedFcmToken } : {}),
       },
       { skipAuth: true },
     );
@@ -396,12 +404,14 @@ export const registerPartnerApi = async (
 ): Promise<AuthApiResponse<UserProfile>> => {
   // First ensure applicant is registered
   const phone = formatPhoneNumber(data.mobile);
+  const fcmToken = await getDeviceFcmToken();
   const regRes = await apiClient.post(
     ENDPOINTS.AUTH.REGISTER,
     {
       phone,
       fullName: data.fullName,
       email: data.email,
+      ...(fcmToken ? { fcmToken } : {}),
     },
     { skipAuth: true },
   );

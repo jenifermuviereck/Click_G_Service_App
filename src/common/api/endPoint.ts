@@ -143,6 +143,12 @@ export const ENDPOINTS = {
     WALLET_RECOVERY_EVENTS: (deductionId: string) => `/api/v1/person/wallet/pending-deductions/${deductionId}/recovery-events`,
   },
 
+  // ── Support & Help ────────────────────────────────────────────────────────
+  SUPPORT: {
+    /** Get dynamic Help & Support config and common questions */
+    GET: '/api/v1/person/support',
+  },
+
   // ── Media Delivery ───────────────────────────────────────────────────────
   MEDIA: {
     /** Download or view private media file using HMAC token */
