@@ -7,7 +7,7 @@ import React, {
   ReactNode,
 } from 'react';
 import { ServiceRequest } from '../types';
-import jobsApi, { PersonJobDetail } from '../common/api/jobsApi';
+import jobsApi, { JobMetricsFilter, PersonJobDetail } from '../common/api/jobsApi';
 import attendanceApi from '../common/api/attendanceApi';
 import { useAuth } from './AuthContext';
 
@@ -28,7 +28,7 @@ interface JobContextType {
   rejectJob: (jobId: string, reason?: string) => void;
   completeJob: (jobId: string, notes?: string) => ServiceRequest | undefined;
   setActiveJobDirectly: (job: ServiceRequest | null) => void;
-  refreshJobs: () => Promise<void>;
+  refreshJobs: (metricsFilter?: JobMetricsFilter) => Promise<void>;
   dashboardCounts: DashboardCounts;
 }
 
@@ -114,21 +114,27 @@ export const JobProvider = ({ children }: { children: ReactNode }) => {
   });
 
   /**
-   * Refreshes jobs and computes real-time aggregate metric counts from backend APIs
+   * Refreshes jobs and fetches real-time dashboard metric counts from backend APIs
    */
-  const refreshJobs = useCallback(async () => {
+  const refreshJobs = useCallback(async (metricsFilter?: JobMetricsFilter) => {
     if (!isAuthenticated) return;
 
     try {
-      // Parallel queries across status buckets
-      const [assignedRes, acceptedRes, enRouteRes, arrivedRes, activeRes, completedRes, attendanceRes] = await Promise.all([
-        jobsApi.getJobs('ASSIGNED', 1, 20),
-        jobsApi.getJobs('ACCEPTED', 1, 10),
-        jobsApi.getJobs('EN_ROUTE', 1, 10),
-        jobsApi.getJobs('ARRIVED', 1, 10),
-        jobsApi.getJobs('IN_PROGRESS', 1, 10),
-        jobsApi.getJobs('COMPLETED', 1, 10),
+      const dateFilters =
+        metricsFilter?.startDate || metricsFilter?.endDate
+          ? { startDate: metricsFilter.startDate, endDate: metricsFilter.endDate }
+          : undefined;
+
+      // Parallel queries across status buckets + dedicated dashboard metrics endpoint
+      const [assignedRes, acceptedRes, enRouteRes, arrivedRes, activeRes, completedRes, attendanceRes, metricsRes] = await Promise.all([
+        jobsApi.getJobs('ASSIGNED', 1, 20, dateFilters),
+        jobsApi.getJobs('ACCEPTED', 1, 10, dateFilters),
+        jobsApi.getJobs('EN_ROUTE', 1, 10, dateFilters),
+        jobsApi.getJobs('ARRIVED', 1, 10, dateFilters),
+        jobsApi.getJobs('IN_PROGRESS', 1, 10, dateFilters),
+        jobsApi.getJobs('COMPLETED', 1, 10, dateFilters),
         attendanceApi.getCurrentAttendance(),
+        jobsApi.getJobMetrics(metricsFilter).catch(() => ({ success: false, data: undefined })),
       ]);
 
       // 1. Process Assigned requests
@@ -164,15 +170,27 @@ export const JobProvider = ({ children }: { children: ReactNode }) => {
         setCompletedJobs([]);
       }
 
-      // 4. Update aggregated metric counts
-      setDashboardCounts({
-        assigned: assignedTotal,
-        acceptReject: assignedTotal,
-        inProgress: activeTotal,
-        pending: assignedTotal + activeTotal,
-        completed: completedTotal,
-        reAssigned: 0,
-      });
+      // 4. Update dashboard counts from dedicated /jobs/metrics API when available
+      if (metricsRes.success && metricsRes.data) {
+        const m = metricsRes.data;
+        setDashboardCounts({
+          assigned: m.assignedCount ?? assignedTotal,
+          acceptReject: m.acceptRejectCount ?? assignedTotal,
+          inProgress: m.inProgressCount ?? activeTotal,
+          pending: m.pendingCount ?? (assignedTotal + activeTotal),
+          completed: m.completedCount ?? completedTotal,
+          reAssigned: m.reAssignedCount ?? 0,
+        });
+      } else {
+        setDashboardCounts({
+          assigned: assignedTotal,
+          acceptReject: assignedTotal,
+          inProgress: activeTotal,
+          pending: assignedTotal + activeTotal,
+          completed: completedTotal,
+          reAssigned: 0,
+        });
+      }
     } catch (err) {
       console.warn('[JobContext] refreshJobs error:', err);
     }

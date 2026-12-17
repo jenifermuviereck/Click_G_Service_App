@@ -16,6 +16,9 @@ import notificationHistoryService from '../../services/notifications/notificatio
 import { useAuth } from '../../context/AuthContext';
 import { useJobs } from '../../context/JobContext';
 import { useModule } from '../../context/ModuleContext';
+import bannersApi, { PersonAppBannerItem } from '../api/bannersApi';
+import { BASE_URL } from '../api/apiClient';
+import { JobMetricsFilter } from '../api/jobsApi';
 
 const homeBanner = require('../../assets/home_banner.png');
 const serviceIcon = require('../../assets/service.png');
@@ -37,15 +40,66 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ hideBottomNav = false, onSwitch
   const [notificationModalVisible, setNotificationModalVisible] = useState(false);
   const [unreadNotifCount, setUnreadNotifCount] = useState(1);
   const [activeBannerIndex, setActiveBannerIndex] = useState(0);
+  const [banners, setBanners] = useState<PersonAppBannerItem[]>([]);
 
   const periodOptions = ['Today', 'Yesterday', 'Weekly', 'Custom'];
 
+  const getMetricsFilter = useCallback((periodLabel: string): JobMetricsFilter => {
+    const formatYmd = (date: Date) => date.toISOString().slice(0, 10);
+    const today = new Date();
+    const todayYmd = formatYmd(today);
+
+    if (periodLabel === 'Today') {
+      return { period: 'today', startDate: todayYmd, endDate: todayYmd };
+    }
+    if (periodLabel === 'Yesterday') {
+      const d = new Date(today);
+      d.setDate(d.getDate() - 1);
+      const ymd = formatYmd(d);
+      return { startDate: ymd, endDate: ymd };
+    }
+    if (periodLabel === 'Weekly') {
+      const d = new Date(today);
+      d.setDate(d.getDate() - 7);
+      return { period: 'week', startDate: formatYmd(d), endDate: todayYmd };
+    }
+    // Custom / Monthly: last 30 days
+    const d = new Date(today);
+    d.setDate(d.getDate() - 30);
+    return { period: 'month', startDate: formatYmd(d), endDate: todayYmd };
+  }, []);
+
+  const loadBanners = useCallback(async () => {
+    try {
+      const res = await bannersApi.getBanners(1, 10);
+      if (res.success && res.data?.items && res.data.items.length > 0) {
+        const sorted = [...res.data.items].sort((a, b) => (a.priority ?? 0) - (b.priority ?? 0));
+        setBanners(sorted);
+        setActiveBannerIndex(0);
+      }
+    } catch {
+      // Fallback to local default banner
+    }
+  }, []);
+
+  const bannerCount = banners.length > 0 ? banners.length : 2;
+
   const handlePrevBanner = () => {
-    setActiveBannerIndex(prev => (prev === 0 ? 1 : prev - 1));
+    setActiveBannerIndex(prev => (prev === 0 ? bannerCount - 1 : prev - 1));
   };
 
   const handleNextBanner = () => {
-    setActiveBannerIndex(prev => (prev === 1 ? 0 : prev + 1));
+    setActiveBannerIndex(prev => (prev >= bannerCount - 1 ? 0 : prev + 1));
+  };
+
+  const resolveBannerSource = () => {
+    if (banners.length === 0) return homeBanner;
+    const item = banners[activeBannerIndex % banners.length];
+    if (!item?.imageUrl) return homeBanner;
+    const uri = item.imageUrl.startsWith('http')
+      ? item.imageUrl
+      : `${BASE_URL}/${item.imageUrl.replace(/^\//, '')}`;
+    return { uri };
   };
 
   const updateUnreadCount = async () => {
@@ -59,16 +113,18 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ hideBottomNav = false, onSwitch
 
   useEffect(() => {
     updateUnreadCount();
-    refreshJobs();
+    loadBanners();
+    refreshJobs(getMetricsFilter(selectedPeriod));
     refreshProfile?.();
   }, []);
 
   useFocusEffect(
     useCallback(() => {
       refreshProfile?.();
-      refreshJobs();
+      loadBanners();
+      refreshJobs(getMetricsFilter(selectedPeriod));
       updateUnreadCount();
-    }, [refreshProfile, refreshJobs])
+    }, [refreshProfile, loadBanners, refreshJobs, getMetricsFilter, selectedPeriod])
   );
 
   // Dynamic greeting based on time of day
@@ -207,11 +263,15 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ hideBottomNav = false, onSwitch
 
         {/* Promotional Banner with Left & Right Navigation Buttons */}
         <View className="relative w-full rounded-2xl overflow-hidden mb-3.5 shadow-sm bg-brand-green">
-          <Image
-            source={homeBanner}
-            className="w-full h-32 sm:h-36"
-            resizeMode="cover"
-          />
+          <TouchableOpacity
+            activeOpacity={0.92}
+            onPress={() => navigation.navigate(isPorter ? 'MyDeliveries' : 'MyJobs')}>
+            <Image
+              source={resolveBannerSource()}
+              className="w-full h-32 sm:h-36"
+              resizeMode="cover"
+            />
+          </TouchableOpacity>
 
           {/* Left Navigation Button */}
           <TouchableOpacity
@@ -231,16 +291,15 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ hideBottomNav = false, onSwitch
             <Icon name="chevron-right" size={26} color="#FFFFFF" />
           </TouchableOpacity>
 
-          {/* Banner Pagination Dots (Matching Screenshot) */}
+          {/* Banner Pagination Dots */}
           <View className="absolute bottom-2.5 left-0 right-0 flex-row justify-center items-center gap-1.5">
-            <View
-              className={`h-1.5 rounded-full ${activeBannerIndex === 0 ? 'w-3 bg-white' : 'w-1.5 bg-white/60'
-                }`}
-            />
-            <View
-              className={`h-1.5 rounded-full ${activeBannerIndex === 1 ? 'w-3 bg-white' : 'w-1.5 bg-white/60'
-                }`}
-            />
+            {Array.from({ length: bannerCount }).map((_, idx) => (
+              <View
+                key={idx}
+                className={`h-1.5 rounded-full ${activeBannerIndex === idx ? 'w-3 bg-white' : 'w-1.5 bg-white/60'
+                  }`}
+              />
+            ))}
           </View>
         </View>
 
@@ -297,6 +356,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ hideBottomNav = false, onSwitch
                     onPress={() => {
                       setSelectedPeriod(opt);
                       setPeriodDropdownOpen(false);
+                      refreshJobs(getMetricsFilter(opt));
                     }}>
                     <Text
                       className={`text-xs ${selectedPeriod === opt

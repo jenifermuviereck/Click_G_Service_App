@@ -14,6 +14,7 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import Icon from '../../components/Icon';
 import UploadPickerModal, { PickedFile } from '../../components/UploadPickerModal';
 import ExtraWorkModal from '../components/ExtraWorkModal';
+import JobChecklistInspectionCard from '../components/JobChecklistInspectionCard';
 import { useJobs } from '../../context/JobContext';
 import jobsApi from '../../common/api/jobsApi';
 import showNotification from '../../common/utils/notification';
@@ -146,6 +147,9 @@ const CompleteServiceScreen = () => {
             </View>
           </View>
         </View>
+
+        {/* Service Checklist, Inspection & Parts Used */}
+        {job.id ? <JobChecklistInspectionCard jobId={job.id} /> : null}
 
         {/* Before Completion Photos */}
         <View className="mb-4">

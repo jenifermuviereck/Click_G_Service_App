@@ -57,6 +57,8 @@ export const ENDPOINTS = {
     BANK: '/api/v1/person/profile/bank',
     /** Update skill categories & service areas */
     WORK_SELECTION: '/api/v1/person/profile/work-selection',
+    /** Directly update operating service areas for approved professional */
+    SERVICE_AREAS: '/api/v1/person/profile/service-areas',
     /** Check onboarding progress */
     ONBOARDING_PROGRESS: '/api/v1/person/onboarding/progress',
     /** Check onboarding progress alias */
@@ -79,8 +81,10 @@ export const ENDPOINTS = {
 
   // ── Service Jobs Execution ────────────────────────────────────────────────
   JOBS: {
-    /** List assigned jobs with optional status filter */
+    /** List assigned jobs with optional status & date filters */
     LIST: '/api/v1/person/jobs',
+    /** Get dashboard job counts filtered by date range or period */
+    METRICS: '/api/v1/person/jobs/metrics',
     /** Get assigned job execution details by UUID */
     DETAIL: (id: string) => `/api/v1/person/jobs/${id}`,
     /** Get job details by human-readable job number (e.g. JB-2026-000001) */
@@ -97,6 +101,20 @@ export const ENDPOINTS = {
     START: (id: string) => `/api/v1/person/jobs/${id}/start`,
     /** Complete job and record completion notes */
     COMPLETE: (id: string) => `/api/v1/person/jobs/${id}/complete`,
+    /** Get per-job service checklist with progress */
+    CHECKLIST: (id: string) => `/api/v1/person/jobs/${id}/checklist`,
+    /** Record a response for one checklist item */
+    CHECKLIST_ITEM: (id: string, taskName: string) =>
+      `/api/v1/person/jobs/${id}/checklist/${encodeURIComponent(taskName)}`,
+    /** Get or report pre-service equipment inspection */
+    EQUIPMENT_INSPECTION: (id: string) => `/api/v1/person/jobs/${id}/equipment-inspection`,
+    /** Get Admin-configured dynamic equipment inspection template */
+    EQUIPMENT_INSPECTION_TEMPLATE: (id: string) =>
+      `/api/v1/person/jobs/${id}/equipment-inspection/template`,
+    /** Log or list spare parts used on the job */
+    PARTS: (id: string) => `/api/v1/person/jobs/${id}/parts`,
+    /** Get Admin-configured spare parts catalog for this job service */
+    PARTS_CATALOG: (id: string) => `/api/v1/person/jobs/${id}/parts/catalog`,
     /** Photographic evidence management for assigned job */
     EVIDENCE: (id: string) => `/api/v1/person/jobs/${id}/evidence`,
     /** Photographic evidence by human-readable job number */
@@ -147,6 +165,12 @@ export const ENDPOINTS = {
   SUPPORT: {
     /** Get dynamic Help & Support config and common questions */
     GET: '/api/v1/person/support',
+  },
+
+  // ── Promotional Banners ───────────────────────────────────────────────────
+  BANNERS: {
+    /** List active Serviceperson App banners */
+    LIST: '/api/v1/person/banners',
   },
 
   // ── Media Delivery ───────────────────────────────────────────────────────

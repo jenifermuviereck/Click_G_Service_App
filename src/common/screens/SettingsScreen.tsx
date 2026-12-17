@@ -1,10 +1,9 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   View,
   Text,
   TouchableOpacity,
   ScrollView,
-  Switch,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
@@ -13,9 +12,6 @@ import BottomNavBar from '../../components/BottomNavBar';
 
 const SettingsScreen = () => {
   const navigation = useNavigation<any>();
-
-  const [jobAlerts, setJobAlerts] = useState(true);
-  const [paymentUpdates, setPaymentUpdates] = useState(true);
 
   return (
     <SafeAreaView className="flex-1 bg-slate-50">
@@ -31,38 +27,6 @@ const SettingsScreen = () => {
       </View>
 
       <ScrollView contentContainerClassName="p-4 sm:p-5 pb-12" showsVerticalScrollIndicator={false}>
-        {/* Notifications Section */}
-        <Text className="text-xs sm:text-sm font-bold text-slate-900 mb-2.5">Notifications</Text>
-        <View className="bg-white rounded-2xl border border-slate-200 p-4 mb-5 shadow-sm">
-          <View className="flex-row justify-between items-center py-1">
-            <View className="flex-1 pr-3">
-              <Text className="text-xs sm:text-sm font-semibold text-slate-900 mb-0.5">Job request alerts</Text>
-              <Text className="text-xs text-slate-500 leading-4">Get notified when a new service request arrives.</Text>
-            </View>
-            <Switch
-              value={jobAlerts}
-              onValueChange={setJobAlerts}
-              trackColor={{ false: '#E4E7EC', true: '#07522C' }}
-              thumbColor="#FFFFFF"
-            />
-          </View>
-
-          <View className="h-px bg-slate-100 my-3" />
-
-          <View className="flex-row justify-between items-center py-1">
-            <View className="flex-1 pr-3">
-              <Text className="text-xs sm:text-sm font-semibold text-slate-900 mb-0.5">Payment updates</Text>
-              <Text className="text-xs text-slate-500 leading-4">Receive updates when your earnings are paid.</Text>
-            </View>
-            <Switch
-              value={paymentUpdates}
-              onValueChange={setPaymentUpdates}
-              trackColor={{ false: '#E4E7EC', true: '#07522C' }}
-              thumbColor="#FFFFFF"
-            />
-          </View>
-        </View>
-
         {/* Privacy & Account Section */}
         <Text className="text-xs sm:text-sm font-bold text-slate-900 mb-2.5">Privacy &amp; account</Text>
         <View className="bg-white rounded-2xl border border-slate-200 p-4 mb-5 shadow-sm">

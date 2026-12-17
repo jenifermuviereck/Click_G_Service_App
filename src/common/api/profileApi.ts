@@ -199,6 +199,13 @@ export const updateWorkSelection = async (data: WorkSelectionPayload): Promise<A
 };
 
 /**
+ * Directly updates operating service areas for authenticated approved professional
+ */
+export const updateServiceAreas = async (serviceAreaIds: string[]): Promise<ApiResponse> => {
+  return apiClient.patch(ENDPOINTS.PROFILE.SERVICE_AREAS, { serviceAreaIds });
+};
+
+/**
  * Retrieves onboarding progress and next incomplete step
  */
 export const getOnboardingProgress = async (): Promise<ApiResponse<{
@@ -241,6 +248,7 @@ export default {
   updateBankDetails,
   updateKycDetails,
   updateWorkSelection,
+  updateServiceAreas,
   getOnboardingProgress,
   submitOnboarding,
   getCatalogCategories,

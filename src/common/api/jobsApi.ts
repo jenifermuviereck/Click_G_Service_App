@@ -82,19 +82,64 @@ export interface PaginatedJobsResponse {
   hasMore: boolean;
 }
 
+export type JobMetricsPeriod = 'today' | 'week' | 'month' | 'all';
+
+export interface JobMetricsFilter {
+  period?: JobMetricsPeriod;
+  startDate?: string;
+  endDate?: string;
+}
+
+export interface PersonJobMetricsResponse {
+  assignedCount: number;
+  acceptRejectCount: number;
+  inProgressCount: number;
+  pendingCount: number;
+  completedCount: number;
+  cancelledCount: number;
+  reAssignedCount: number;
+  totalCount: number;
+  startDate?: string | null;
+  endDate?: string | null;
+}
+
 /**
- * Lists assigned jobs with optional status filter (e.g. 'ASSIGNED', 'ACCEPTED', 'IN_PROGRESS', 'COMPLETED')
+ * Lists assigned jobs with optional status, search, and date-range filters
  */
 export const getJobs = async (
   status?: JobStatus,
   page = 1,
   limit = 20,
+  filters?: {
+    startDate?: string;
+    endDate?: string;
+    q?: string;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
+  },
 ): Promise<ApiResponse<PaginatedJobsResponse>> => {
   let url = `${ENDPOINTS.JOBS.LIST}?page=${page}&limit=${limit}`;
-  if (status) {
-    url += `&status=${status}`;
-  }
+  if (status) url += `&status=${encodeURIComponent(status)}`;
+  if (filters?.startDate) url += `&startDate=${encodeURIComponent(filters.startDate)}`;
+  if (filters?.endDate) url += `&endDate=${encodeURIComponent(filters.endDate)}`;
+  if (filters?.q) url += `&q=${encodeURIComponent(filters.q)}`;
+  if (filters?.sortBy) url += `&sortBy=${encodeURIComponent(filters.sortBy)}`;
+  if (filters?.sortOrder) url += `&sortOrder=${encodeURIComponent(filters.sortOrder)}`;
   return apiClient.get<PaginatedJobsResponse>(url);
+};
+
+/**
+ * Gets dashboard job counts filtered by date range or preset period
+ */
+export const getJobMetrics = async (
+  filters?: JobMetricsFilter,
+): Promise<ApiResponse<PersonJobMetricsResponse>> => {
+  const params: string[] = [];
+  if (filters?.period) params.push(`period=${encodeURIComponent(filters.period)}`);
+  if (filters?.startDate) params.push(`startDate=${encodeURIComponent(filters.startDate)}`);
+  if (filters?.endDate) params.push(`endDate=${encodeURIComponent(filters.endDate)}`);
+  const query = params.length > 0 ? `?${params.join('&')}` : '';
+  return apiClient.get<PersonJobMetricsResponse>(`${ENDPOINTS.JOBS.METRICS}${query}`);
 };
 
 /**
@@ -317,8 +362,161 @@ export const collectDirectPayment = async (
   return apiClient.post(ENDPOINTS.JOBS.EXTRA_WORK_COLLECT(jobId, requestId), data);
 };
 
+// ── Service Checklist, Equipment Inspection & Spare Parts ────────────────────
+
+export type ChecklistItemStatus = 'PENDING' | 'DONE' | 'ISSUE_FOUND' | 'NOT_APPLICABLE';
+
+export interface JobChecklistItem {
+  taskId: string;
+  taskName: string;
+  status: ChecklistItemStatus;
+  note?: string;
+  updatedAt: string;
+}
+
+export interface JobChecklistResponse {
+  jobId: string;
+  items: JobChecklistItem[];
+  totalItems: number;
+  answeredItems: number;
+  isComplete: boolean;
+}
+
+export interface ServiceInspectionTemplateItem {
+  id: string;
+  label: string;
+  fieldType: string;
+  options?: string[] | null;
+  isRequired: boolean;
+  sortOrder: number;
+}
+
+export interface EquipmentInspectionResponseItem {
+  itemId?: string;
+  label: string;
+  value: boolean | string;
+}
+
+export interface JobEquipmentInspection {
+  id: string;
+  jobId: string;
+  responses?: EquipmentInspectionResponseItem[] | null;
+  notes?: string;
+  inspectedAt: string;
+}
+
+export interface JobServicePartCatalogItem {
+  id: string;
+  name: string;
+  description?: string | null;
+  mrp: number;
+  discountType: 'FLAT' | 'PERCENTAGE';
+  discountValue: number;
+  defaultPrice: number;
+  finalPrice: number;
+  unit?: string | null;
+  sortOrder: number;
+}
+
+export type JobPartSource = 'TECH_SUPPLIED' | 'CUSTOMER_SUPPLIED' | 'WARRANTY';
+
+export interface JobPartUsagePayload {
+  servicePartId?: string;
+  partName?: string;
+  quantity: number;
+  source: JobPartSource;
+  priceCharged?: number;
+  extraWorkRequestId?: string;
+}
+
+export interface JobPartUsageItem {
+  id: string;
+  servicePartId?: string | null;
+  partName: string;
+  quantity: number;
+  source: JobPartSource;
+  priceCharged: number;
+  extraWorkRequestId?: string;
+  createdAt: string;
+}
+
+/**
+ * Loads the per-job service checklist with current progress
+ */
+export const getJobChecklist = async (jobId: string): Promise<ApiResponse<JobChecklistResponse>> => {
+  return apiClient.get<JobChecklistResponse>(ENDPOINTS.JOBS.CHECKLIST(jobId));
+};
+
+/**
+ * Records the professional's response for one checklist item
+ */
+export const updateJobChecklistItem = async (
+  jobId: string,
+  taskName: string,
+  data: { status: ChecklistItemStatus; note?: string },
+): Promise<ApiResponse<JobChecklistItem>> => {
+  return apiClient.patch<JobChecklistItem>(ENDPOINTS.JOBS.CHECKLIST_ITEM(jobId, taskName), data);
+};
+
+/**
+ * Loads Admin-configured dynamic equipment inspection template for this job service
+ */
+export const getEquipmentInspectionTemplate = async (
+  jobId: string,
+): Promise<ApiResponse<ServiceInspectionTemplateItem[]>> => {
+  return apiClient.get<ServiceInspectionTemplateItem[]>(
+    ENDPOINTS.JOBS.EQUIPMENT_INSPECTION_TEMPLATE(jobId),
+  );
+};
+
+/**
+ * Loads the recorded equipment inspection for the job
+ */
+export const getEquipmentInspection = async (
+  jobId: string,
+): Promise<ApiResponse<JobEquipmentInspection>> => {
+  return apiClient.get<JobEquipmentInspection>(ENDPOINTS.JOBS.EQUIPMENT_INSPECTION(jobId));
+};
+
+/**
+ * Submits or updates the pre-service equipment inspection form
+ */
+export const reportEquipmentInspection = async (
+  jobId: string,
+  data: { responses: EquipmentInspectionResponseItem[]; notes?: string },
+): Promise<ApiResponse<JobEquipmentInspection>> => {
+  return apiClient.post<JobEquipmentInspection>(ENDPOINTS.JOBS.EQUIPMENT_INSPECTION(jobId), data);
+};
+
+/**
+ * Loads Admin-configured spare parts catalog for this job service
+ */
+export const getPartsCatalog = async (
+  jobId: string,
+): Promise<ApiResponse<JobServicePartCatalogItem[]>> => {
+  return apiClient.get<JobServicePartCatalogItem[]>(ENDPOINTS.JOBS.PARTS_CATALOG(jobId));
+};
+
+/**
+ * Lists parts-used log rows for the job
+ */
+export const getJobParts = async (jobId: string): Promise<ApiResponse<JobPartUsageItem[]>> => {
+  return apiClient.get<JobPartUsageItem[]>(ENDPOINTS.JOBS.PARTS(jobId));
+};
+
+/**
+ * Logs a spare part used on the job
+ */
+export const logJobPartUsage = async (
+  jobId: string,
+  data: JobPartUsagePayload,
+): Promise<ApiResponse<JobPartUsageItem>> => {
+  return apiClient.post<JobPartUsageItem>(ENDPOINTS.JOBS.PARTS(jobId), data);
+};
+
 export default {
   getJobs,
+  getJobMetrics,
   getJobDetail,
   getJobByNo,
   acceptJob,
@@ -338,5 +536,13 @@ export default {
   uploadExtraWorkEvidence,
   cancelExtraWork,
   collectDirectPayment,
+  getJobChecklist,
+  updateJobChecklistItem,
+  getEquipmentInspectionTemplate,
+  getEquipmentInspection,
+  reportEquipmentInspection,
+  getPartsCatalog,
+  getJobParts,
+  logJobPartUsage,
 };
 

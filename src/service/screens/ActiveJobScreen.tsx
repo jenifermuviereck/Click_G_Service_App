@@ -17,6 +17,7 @@ import jobsApi from '../../common/api/jobsApi';
 import showNotification from '../../common/utils/notification';
 import BottomNavBar from '../../components/BottomNavBar';
 import ArrivalAnimationModal from '../../porter/components/ArrivalAnimationModal';
+import JobChecklistInspectionCard from '../components/JobChecklistInspectionCard';
 
 const ActiveJobScreen = () => {
   const insets = useSafeAreaInsets();
@@ -313,6 +314,11 @@ const ActiveJobScreen = () => {
               />
             </View>
           )}
+
+          {/* Checklist, Equipment Inspection & Parts Used (available on arrival / in progress) */}
+          {(jobStage === 'arrived' || jobStage === 'in_progress') && job.id ? (
+            <JobChecklistInspectionCard jobId={job.id} />
+          ) : null}
         </ScrollView>
       </View>
 
