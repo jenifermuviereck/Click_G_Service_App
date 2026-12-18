@@ -327,6 +327,7 @@ export const completeRegistrationApi = async (
   data: RegistrationData,
 ): Promise<AuthApiResponse<UserProfile>> => {
   try {
+    const fcmToken = await getDeviceFcmToken();
     const res = await apiClient.post<ProLoginResponse>(
       ENDPOINTS.AUTH.COMPLETE_REGISTRATION,
       {
@@ -337,6 +338,8 @@ export const completeRegistrationApi = async (
         homeCity: data.city || 'Bengaluru',
         homeState: 'Karnataka',
         homePincode: data.pincode,
+        ...(fcmToken ? { fcmToken } : {}),
+        ...(data.acceptedPolicies?.length ? { acceptedPolicies: data.acceptedPolicies } : {}),
       },
       {
         headers: {

@@ -20,6 +20,10 @@ import UploadPickerModal, { PickedFile } from '../../components/UploadPickerModa
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import authService from '../../services/authService';
 import profileApi from '../../common/api/profileApi';
+import policiesApi, {
+  OnboardingPolicyConsentItem,
+  PersonPolicyItem,
+} from '../../common/api/policiesApi';
 import showNotification from '../../common/utils/notification';
 import { useAuth } from '../../context/AuthContext';
 
@@ -48,6 +52,27 @@ const PartnerRegistrationScreen = () => {
   const [isSendingOtp, setIsSendingOtp] = useState(false);
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
   const [isMobileVerified, setIsMobileVerified] = useState(false);
+
+  // Policy Reading & Consent State (required before registration & OTP flow)
+  const [policies, setPolicies] = useState<PersonPolicyItem[]>([]);
+  const [hasReadPolicies, setHasReadPolicies] = useState(false);
+  const [policyAccepted, setPolicyAccepted] = useState(false);
+  const [policyModalVisible, setPolicyModalVisible] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    policiesApi
+      .getPolicies()
+      .then(res => {
+        if (!mounted || !res.success || !res.data) return;
+        const list = Array.isArray(res.data) ? res.data : res.data.items || [];
+        setPolicies(list);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
   const otpInputRefs = [
     useRef<any>(null),
     useRef<any>(null),
@@ -168,6 +193,17 @@ const PartnerRegistrationScreen = () => {
       return;
     }
 
+    if (!hasReadPolicies || !policyAccepted) {
+      showNotification(
+        'Please read the Terms & Policies and tick the checkbox to continue',
+        'warning',
+      );
+      if (!hasReadPolicies) {
+        setPolicyModalVisible(true);
+      }
+      return;
+    }
+
     if (isMobileVerified && registrationTokenRef.current) {
       setCurrentStep(2);
       return;
@@ -272,6 +308,25 @@ const PartnerRegistrationScreen = () => {
         return;
       }
 
+      const acceptedPolicies: OnboardingPolicyConsentItem[] =
+        policies.length > 0
+          ? policies.map(p => ({
+              slug: p.slug,
+              policyId: p.policyId || p.id,
+              policyVersionId: p.policyVersionId || p.versionId,
+              consentText:
+                p.consentText || `I have read and agree to the ${p.title}`,
+              source: 'PERSON_APP_ANDROID',
+            }))
+          : [
+              {
+                slug: 'partner-terms-and-privacy',
+                consentText:
+                  'I have read and agree to the ClickG Partner Terms of Service & Privacy Policy',
+                source: 'PERSON_APP_ANDROID',
+              },
+            ];
+
       // Establish permanent profile in PostgreSQL with registrationToken
       try {
         const session = await authService.completeRegistration(
@@ -282,6 +337,7 @@ const PartnerRegistrationScreen = () => {
             idDocType2: formData.docType2,
             gPayUpiId: formData.gPayUpi,
             phonePeUpiId: formData.phonePeUpi,
+            acceptedPolicies,
           },
         );
         if (session.token) {
@@ -574,6 +630,53 @@ const PartnerRegistrationScreen = () => {
           placeholderTextColor="#98A2B3"
           keyboardType="email-address"
         />
+      </View>
+
+      {/* Required Policy Reading & Consent Checkbox */}
+      <View className="bg-emerald-50/60 border border-emerald-200 rounded-2xl p-3.5 mb-2">
+        <View className="flex-row items-start">
+          <TouchableOpacity
+            activeOpacity={0.7}
+            onPress={() => {
+              if (!hasReadPolicies) {
+                showNotification('Please read the Terms & Policies first', 'info');
+                setPolicyModalVisible(true);
+                return;
+              }
+              setPolicyAccepted(prev => !prev);
+            }}
+            className="mr-3 mt-0.5">
+            <View
+              className={`w-5 h-5 rounded-md border items-center justify-center ${
+                policyAccepted
+                  ? 'bg-brand-green border-brand-green'
+                  : 'bg-white border-slate-400'
+              }`}>
+              {policyAccepted && <Icon name="check" size={14} color="#FFFFFF" />}
+            </View>
+          </TouchableOpacity>
+
+          <View className="flex-1">
+            <Text className="text-xs text-slate-700 leading-5">
+              I have read and agree to the{' '}
+              <Text
+                onPress={() => setPolicyModalVisible(true)}
+                className="font-bold text-brand-green underline">
+                Partner Terms &amp; Privacy Policy
+              </Text>
+              {' '}*
+            </Text>
+            <TouchableOpacity
+              activeOpacity={0.7}
+              onPress={() => setPolicyModalVisible(true)}
+              className="mt-1.5 self-start flex-row items-center">
+              <Icon name="file-document-outline" size={14} color="#07522C" style={{ marginRight: 4 }} />
+              <Text className="text-[11px] font-bold text-brand-green">
+                {hasReadPolicies ? 'Read again' : 'Tap to read policy before accepting'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
       </View>
     </View>
   );
@@ -1064,6 +1167,71 @@ const PartnerRegistrationScreen = () => {
           allowDocs={uploadTarget !== 'profile'}
         />
       )}
+
+      {/* Policy Reader Modal */}
+      <Modal
+        visible={policyModalVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setPolicyModalVisible(false)}>
+        <View className="flex-1 bg-black/50 justify-end">
+          <View className="bg-white rounded-t-3xl p-5 max-h-[82%]">
+            <View className="flex-row items-center justify-between pb-3 border-b border-slate-100 mb-3">
+              <Text className="text-base font-bold text-slate-900">
+                Partner Terms &amp; Privacy Policy
+              </Text>
+              <TouchableOpacity
+                onPress={() => setPolicyModalVisible(false)}
+                className="p-1">
+                <Icon name="close" size={22} color="#475569" />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView className="mb-4" showsVerticalScrollIndicator={true}>
+              {policies.length > 0 ? (
+                policies.map((p, idx) => (
+                  <View key={p.slug || idx} className="mb-4">
+                    <Text className="text-sm font-bold text-brand-green mb-1">
+                      {p.title}
+                    </Text>
+                    <Text className="text-xs text-slate-600 leading-5">
+                      {p.content || p.body || p.description || p.consentText || 'Please review this policy.'}
+                    </Text>
+                  </View>
+                ))
+              ) : (
+                <View>
+                  <Text className="text-sm font-bold text-brand-green mb-1">
+                    ClickG Partner Terms of Service &amp; DPDP Privacy Notice
+                  </Text>
+                  <Text className="text-xs text-slate-600 leading-5 mb-2">
+                    1. By registering as a ClickG Service Partner, you agree to provide accurate personal, KYC, and bank payout details for verification.
+                  </Text>
+                  <Text className="text-xs text-slate-600 leading-5 mb-2">
+                    2. Your personal data, Aadhaar/PAN verification records, and live location during active duty are processed strictly for service fulfillment, safety, and payouts under applicable DPDP data protection rules.
+                  </Text>
+                  <Text className="text-xs text-slate-600 leading-5">
+                    3. Partners must follow customer safety, service checklist, and quality guidelines for every assigned job.
+                  </Text>
+                </View>
+              )}
+            </ScrollView>
+
+            <TouchableOpacity
+              activeOpacity={0.88}
+              onPress={() => {
+                setHasReadPolicies(true);
+                setPolicyAccepted(true);
+                setPolicyModalVisible(false);
+              }}
+              className="w-full h-12 bg-brand-green rounded-xl items-center justify-center shadow-sm">
+              <Text className="text-white text-sm font-bold">
+                I Have Read &amp; Accept
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 };

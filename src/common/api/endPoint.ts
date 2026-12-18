@@ -173,6 +173,20 @@ export const ENDPOINTS = {
     LIST: '/api/v1/person/banners',
   },
 
+  // ── Legal & DPDP Policies ─────────────────────────────────────────────────
+  POLICIES: {
+    /** List all published Serviceperson policies */
+    LIST: '/api/v1/person/policies',
+    /** Get published policies requiring partner consent or re-consent */
+    PENDING_CONSENT: '/api/v1/person/policies/pending-consent',
+    /** Get authenticated serviceperson consent history */
+    MY_CONSENTS: '/api/v1/person/policies/my-consents',
+    /** Get published Serviceperson policy by slug */
+    BY_SLUG: (slug: string) => `/api/v1/person/policies/${encodeURIComponent(slug)}`,
+    /** Record DPDP consent acceptance for a Serviceperson policy version */
+    ACCEPT: (slug: string) => `/api/v1/person/policies/${encodeURIComponent(slug)}/accept`,
+  },
+
   // ── Media Delivery ───────────────────────────────────────────────────────
   MEDIA: {
     /** Download or view private media file using HMAC token */

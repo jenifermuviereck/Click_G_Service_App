@@ -36,6 +36,15 @@ export interface RegistrationData {
   ifscCode: string;
   gPayUpiId: string;
   phonePeUpiId: string;
+
+  // Dynamic Policy Consents accepted during Step 1
+  acceptedPolicies?: Array<{
+    slug?: string;
+    policyId?: string;
+    policyVersionId?: string;
+    consentText: string;
+    source?: string;
+  }>;
 }
 
 export interface ServiceRequest {
