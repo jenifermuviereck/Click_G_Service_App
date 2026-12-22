@@ -10,7 +10,11 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import Icon from '../../components/Icon';
-import profileApi, { CatalogSkill } from '../../common/api/profileApi';
+import profileApi, {
+  CatalogCategory,
+  CatalogServiceArea,
+  CatalogSkill,
+} from '../../common/api/profileApi';
 import showNotification from '../../common/utils/notification';
 import BottomNavBar from '../../components/BottomNavBar';
 
@@ -29,8 +33,11 @@ const SkillsServicesScreen = () => {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
 
+  const [availableCategories, setAvailableCategories] = useState<CatalogCategory[]>([]);
+  const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>([]);
   const [availableSkills, setAvailableSkills] = useState<string[]>(DEFAULT_AVAILABLE_SKILLS);
   const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
+  const [availableAreas, setAvailableAreas] = useState<CatalogServiceArea[]>([]);
   const [serviceAreaIds, setServiceAreaIds] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -40,27 +47,37 @@ const SkillsServicesScreen = () => {
       try {
         setIsLoading(true);
 
-        // 1. Fetch current profile skills
+        // 1. Fetch current profile selections
         const profRes = await profileApi.getProfile();
         if (profRes.success && profRes.data) {
-          const currentSkills = profRes.data.skills || [];
-          setSelectedSkills(currentSkills);
+          setSelectedSkills(profRes.data.skills || []);
+          if (profRes.data.serviceCategoryIds?.length) {
+            setSelectedCategoryIds(profRes.data.serviceCategoryIds);
+          }
           if (profRes.data.serviceAreaIds?.length) {
             setServiceAreaIds(profRes.data.serviceAreaIds);
           }
         }
 
-        // 2. Fetch catalog skills from backend
-        const catalogRes = await profileApi.getCatalogSkills();
-        if (catalogRes.success && catalogRes.data && catalogRes.data.length > 0) {
+        // 2. Fetch catalog categories, skills & service areas in parallel
+        const [catRes, catalogRes, areasRes] = await Promise.all([
+          profileApi.getCatalogCategories().catch(() => ({ success: false, data: [] })),
+          profileApi.getCatalogSkills().catch(() => ({ success: false, data: [] })),
+          profileApi.getCatalogServiceAreas().catch(() => ({ success: false, data: [] })),
+        ]);
+
+        if (catRes.success && Array.isArray(catRes.data)) {
+          setAvailableCategories(catRes.data);
+        }
+
+        if (catalogRes.success && Array.isArray(catalogRes.data) && catalogRes.data.length > 0) {
           const names = catalogRes.data.map((s: CatalogSkill) => s.name);
           setAvailableSkills(Array.from(new Set([...names, ...DEFAULT_AVAILABLE_SKILLS])));
         }
 
-        // 3. Fetch service areas if needed
-        const areasRes = await profileApi.getCatalogServiceAreas();
-        if (areasRes.success && areasRes.data && areasRes.data.length > 0) {
-          setServiceAreaIds(areasRes.data.map((a: any) => a.id));
+        if (areasRes.success && Array.isArray(areasRes.data) && areasRes.data.length > 0) {
+          setAvailableAreas(areasRes.data);
+          setServiceAreaIds(prev => (prev.length > 0 ? prev : [areasRes.data![0].id]));
         }
       } catch (err) {
         console.warn('[SkillsServicesScreen] loadSkillsData error:', err);
@@ -72,9 +89,21 @@ const SkillsServicesScreen = () => {
     loadSkillsData();
   }, []);
 
+  const toggleCategory = (catId: string) => {
+    setSelectedCategoryIds(prev =>
+      prev.includes(catId) ? prev.filter(id => id !== catId) : [...prev, catId],
+    );
+  };
+
   const toggleSkill = (skill: string) => {
     setSelectedSkills(prev =>
       prev.includes(skill) ? prev.filter(s => s !== skill) : [...prev, skill],
+    );
+  };
+
+  const toggleArea = (areaId: string) => {
+    setServiceAreaIds(prev =>
+      prev.includes(areaId) ? prev.filter(id => id !== areaId) : [...prev, areaId],
     );
   };
 
@@ -88,7 +117,8 @@ const SkillsServicesScreen = () => {
       setIsSaving(true);
       const res = await profileApi.updateWorkSelection({
         skills: selectedSkills,
-        serviceAreaIds: serviceAreaIds.length > 0 ? serviceAreaIds : ['43712e4a-17d0-49b3-946a-fcce65e865fb'],
+        serviceCategoryIds: selectedCategoryIds.length > 0 ? selectedCategoryIds : undefined,
+        serviceAreaIds: serviceAreaIds.length > 0 ? serviceAreaIds : [],
       });
 
       if (res.success) {
@@ -136,6 +166,49 @@ const SkillsServicesScreen = () => {
             </Text>
           </View>
 
+          {/* Selected Categories */}
+          {availableCategories.length > 0 && (
+            <>
+              <View className="flex-row justify-between items-center mb-3">
+                <Text className="text-sm font-bold text-slate-900">Service Categories</Text>
+                <View className="bg-brand-green/10 px-2.5 py-0.5 rounded-full">
+                  <Text className="text-xs font-bold text-brand-green">
+                    {selectedCategoryIds.length} selected
+                  </Text>
+                </View>
+              </View>
+              <View className="flex-row flex-wrap gap-2 mb-6">
+                {availableCategories.map(cat => {
+                  const isSelected = selectedCategoryIds.includes(cat.id);
+                  return (
+                    <TouchableOpacity
+                      key={cat.id}
+                      activeOpacity={0.75}
+                      onPress={() => toggleCategory(cat.id)}
+                      className={`flex-row items-center px-3.5 py-2.5 rounded-xl border ${
+                        isSelected
+                          ? 'bg-brand-green border-brand-green'
+                          : 'bg-white border-slate-200'
+                      }`}>
+                      <Icon
+                        name={isSelected ? 'check-circle' : 'plus-circle-outline'}
+                        size={15}
+                        color={isSelected ? '#FFFFFF' : '#64748B'}
+                        style={{ marginRight: 6 }}
+                      />
+                      <Text
+                        className={`text-xs font-semibold ${
+                          isSelected ? 'text-white font-bold' : 'text-slate-700'
+                        }`}>
+                        {cat.name}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </>
+          )}
+
           {/* Selected Skills Count */}
           <View className="flex-row justify-between items-center mb-3">
             <Text className="text-sm font-bold text-slate-900">Available Skills</Text>
@@ -176,6 +249,49 @@ const SkillsServicesScreen = () => {
               );
             })}
           </View>
+
+          {/* Operating Service Areas */}
+          {availableAreas.length > 0 && (
+            <>
+              <View className="flex-row justify-between items-center mb-3">
+                <Text className="text-sm font-bold text-slate-900">Service Areas</Text>
+                <View className="bg-brand-green/10 px-2.5 py-0.5 rounded-full">
+                  <Text className="text-xs font-bold text-brand-green">
+                    {serviceAreaIds.length} selected
+                  </Text>
+                </View>
+              </View>
+              <View className="flex-row flex-wrap gap-2 mb-6">
+                {availableAreas.map(area => {
+                  const isSelected = serviceAreaIds.includes(area.id);
+                  return (
+                    <TouchableOpacity
+                      key={area.id}
+                      activeOpacity={0.75}
+                      onPress={() => toggleArea(area.id)}
+                      className={`flex-row items-center px-3.5 py-2.5 rounded-xl border ${
+                        isSelected
+                          ? 'bg-brand-green border-brand-green'
+                          : 'bg-white border-slate-200'
+                      }`}>
+                      <Icon
+                        name={isSelected ? 'map-marker-check' : 'map-marker-outline'}
+                        size={15}
+                        color={isSelected ? '#FFFFFF' : '#64748B'}
+                        style={{ marginRight: 6 }}
+                      />
+                      <Text
+                        className={`text-xs font-semibold ${
+                          isSelected ? 'text-white font-bold' : 'text-slate-700'
+                        }`}>
+                        {area.name}{area.city ? ` (${area.city})` : ''}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </>
+          )}
         </ScrollView>
       )}
 

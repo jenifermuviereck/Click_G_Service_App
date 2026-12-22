@@ -32,6 +32,9 @@ const HelpSupportScreen = () => {
   const [supportPhone, setSupportPhone] = useState('080 4567 8900');
   const [supportEmail, setSupportEmail] = useState('partners@clickg.in');
   const [workingHours, setWorkingHours] = useState('Monday - Saturday • 9:00 AM - 6:00 PM');
+  const [emailSla, setEmailSla] = useState('Include your booking ID or partner reference so we can help you faster.');
+  const [callEnabled, setCallEnabled] = useState(true);
+  const [emailEnabled, setEmailEnabled] = useState(true);
   const [faqs, setFaqs] = useState<SupportFaqItem[]>(DEFAULT_FAQS);
 
   const fetchSupport = useCallback(async (q?: string) => {
@@ -43,11 +46,15 @@ const HelpSupportScreen = () => {
         const phone = d.phone || d.supportPhone || d.contactPhone;
         const email = d.email || d.supportEmail || d.contactEmail;
         const hours = d.workingHours || d.hours || d.availability || d.supportHours;
+        const sla = d.responseTime || d.sla || d.emailResponseTime || d.emailSla;
         const rawFaqs = d.faqs || d.commonQuestions || d.questions;
 
+        if (typeof d.callEnabled === 'boolean') setCallEnabled(d.callEnabled);
+        if (typeof d.emailEnabled === 'boolean') setEmailEnabled(d.emailEnabled);
         if (phone) setSupportPhone(String(phone));
         if (email) setSupportEmail(String(email));
         if (hours) setWorkingHours(String(hours));
+        if (sla) setEmailSla(String(sla));
         if (Array.isArray(rawFaqs)) {
           const mapped: SupportFaqItem[] = rawFaqs.map((item: any) => ({
             id: item.id,
@@ -97,6 +104,7 @@ const HelpSupportScreen = () => {
         </Text>
 
         {/* Call Partner Support Card */}
+        {callEnabled && (
         <View className="bg-white rounded-2xl border border-slate-200 p-4 mb-4 shadow-sm">
           <View className="flex-row items-center mb-3">
             <Icon name="phone-outline" size={18} color="#07522C" style={{ marginRight: 6 }} />
@@ -116,8 +124,10 @@ const HelpSupportScreen = () => {
             <Text className="text-white text-xs sm:text-sm font-bold">Call Support</Text>
           </TouchableOpacity>
         </View>
+        )}
 
         {/* Email Support Card */}
+        {emailEnabled && (
         <TouchableOpacity
           className="bg-white rounded-2xl border border-slate-200 p-4 mb-5 shadow-sm"
           activeOpacity={0.9}
@@ -129,9 +139,10 @@ const HelpSupportScreen = () => {
 
           <Text className="text-xs sm:text-sm font-bold text-brand-green mb-1">{supportEmail}</Text>
           <Text className="text-xs text-slate-500 leading-4">
-            Include your booking ID or partner reference so we can help you faster.
+            {emailSla}
           </Text>
         </TouchableOpacity>
+        )}
 
         {/* Common Questions Section */}
         <View className="flex-row items-center justify-between mb-2.5">

@@ -82,9 +82,8 @@ export function formatPhoneNumber(phone: string): string {
 }
 
 /**
- * Requests a 5-digit verification OTP.
- * Handles live backend request with graceful fixed OTP (12345) fallback
- * while backend OTP SMS service is pending activation.
+ * Requests a 5-digit verification OTP from the backend.
+ * Returns backend validation/unregistered errors directly.
  */
 export const sendOtp = async (
   data: SendOtpRequest,
@@ -111,8 +110,7 @@ export const sendOtp = async (
       { skipAuth: true },
     );
 
-    // If 404, also attempt alternate path without /v1
-    if (!loginRes.success && loginRes.statusCode === 404) {
+    if (!loginRes.success && loginRes.statusCode === 404 && !loginRes.message) {
       const altEndpoint = ENDPOINTS.AUTH.SEND_OTP.replace('/api/v1/', '/api/');
       loginRes = await apiClient.post(
         altEndpoint,
@@ -122,26 +120,26 @@ export const sendOtp = async (
     }
 
     if (loginRes.success && loginRes.data) {
-      const otpFromBackend = loginRes.data.mockOtp || '12345';
+      const otpFromBackend = loginRes.data.mockOtp;
       return {
         success: true,
-        message: loginRes.data.message || `OTP sent: ${otpFromBackend}`,
+        message: loginRes.data.message || 'OTP sent successfully',
         testOtp: otpFromBackend,
         data: loginRes.data,
       };
     }
 
-    console.log('[sendOtp] Backend returned status:', loginRes.statusCode, loginRes.message, '- activating fallback OTP');
-  } catch (err) {
-    console.log('[sendOtp] Backend OTP request failed, using fallback:', err);
+    return {
+      success: false,
+      message: loginRes.message || 'Failed to send OTP',
+      statusCode: loginRes.statusCode,
+    };
+  } catch (err: any) {
+    return {
+      success: false,
+      message: err?.message || 'Unable to reach server. Please try again.',
+    };
   }
-
-  // Graceful fallback to fixed OTP 12345 when backend OTP service is pending or returns an error
-  return {
-    success: true,
-    message: 'OTP sent! Use 12345 to verify',
-    testOtp: '12345',
-  };
 };
 
 /**
@@ -163,25 +161,29 @@ export const resendOtp = async (mobile: string): Promise<AuthApiResponse> => {
     );
 
     if (res.success && res.data) {
-      const otpFromBackend = res.data.mockOtp || '12345';
       return {
         success: true,
         message: res.data.message || 'OTP resent successfully',
-        testOtp: otpFromBackend,
+        testOtp: res.data.mockOtp,
         data: res.data,
       };
     }
-  } catch {}
 
-  return {
-    success: true,
-    message: 'OTP resent! Use 12345 to verify',
-    testOtp: '12345',
-  };
+    return {
+      success: false,
+      message: res.message || 'Failed to resend OTP',
+      statusCode: res.statusCode,
+    };
+  } catch (err: any) {
+    return {
+      success: false,
+      message: err?.message || 'Unable to reach server. Please try again.',
+    };
+  }
 };
 
 /**
- * Verifies the 5-digit OTP against backend with fixed 12345 bypass support
+ * Verifies the 5-digit OTP against the backend API.
  */
 export const verifyOtp = async (
   data: VerifyOtpRequest,
@@ -189,7 +191,6 @@ export const verifyOtp = async (
   const cleanPhone = formatPhoneNumber(data.mobile);
   const enteredOtp = data.otp.trim();
 
-  // 1. Try real backend verification first if active
   try {
     const fcmToken = data.fcmToken || (await getDeviceFcmToken());
     const res = await apiClient.post<ProLoginResponse>(
@@ -228,39 +229,18 @@ export const verifyOtp = async (
         data: user,
       };
     }
-  } catch (err) {
-    console.log('[verifyOtp] Backend verify request failed, checking fixed OTP 12345:', err);
-  }
-
-  // 2. Fixed OTP bypass: accepts 12345 while backend OTP gateway is pending
-  if (enteredOtp === '12345') {
-    const user: UserProfile = {
-      id: `partner-${cleanPhone.replace(/[^\d]/g, '')}`,
-      name: 'Partner',
-      mobile: cleanPhone,
-      city: 'Bengaluru',
-      experienceYears: '3',
-      status: 'offline',
-      verified: true,
-      registrationRef: `CG-P-${cleanPhone.slice(-4)}`,
-    };
 
     return {
-      success: true,
-      message: 'OTP verified successfully',
-      token: `partner-auth-token-${Date.now()}`,
-      refreshToken: `partner-refresh-token-${Date.now()}`,
-      registrationToken: `mock-reg-token-${Date.now()}`,
-      isNewApplicant: true,
-      user,
-      data: user,
+      success: false,
+      message: res.message || 'Invalid or expired OTP',
+      statusCode: res.statusCode,
+    };
+  } catch (err: any) {
+    return {
+      success: false,
+      message: err?.message || 'Network error during OTP verification',
     };
   }
-
-  return {
-    success: false,
-    message: 'Invalid OTP code. Please enter 12345.',
-  };
 };
 
 /**
@@ -371,32 +351,18 @@ export const completeRegistrationApi = async (
         data: user,
       };
     }
-  } catch (err) {
-    console.warn('[completeRegistrationApi] Backend onboarding call failed, using graceful fallback:', err);
+
+    return {
+      success: false,
+      message: res.message || 'Failed to complete registration',
+      statusCode: res.statusCode,
+    };
+  } catch (err: any) {
+    return {
+      success: false,
+      message: err?.message || 'Unable to complete registration. Please try again.',
+    };
   }
-
-  // Graceful fallback for mock/testing
-  const fallbackRef = `CG-P-${data.mobile.slice(-4)}`;
-  const user: UserProfile = {
-    id: `partner-${Date.now()}`,
-    name: data.fullName,
-    mobile: data.mobile,
-    email: data.email,
-    city: data.city || 'Bengaluru',
-    experienceYears: data.experienceYears || '1',
-    status: 'offline',
-    verified: false,
-    registrationRef: fallbackRef,
-  };
-
-  return {
-    success: true,
-    message: 'Onboarding step 1 completed successfully',
-    token: `partner-auth-token-${Date.now()}`,
-    refreshToken: `partner-refresh-token-${Date.now()}`,
-    user,
-    data: user,
-  };
 };
 
 /**
@@ -419,7 +385,14 @@ export const registerPartnerApi = async (
     { skipAuth: true },
   );
 
-  // If backend register fails (pending backend OTP activation), provide graceful fallback
+  if (!regRes.success) {
+    return {
+      success: false,
+      message: regRes.message || 'Registration failed',
+      statusCode: regRes.statusCode,
+    };
+  }
+
   const fallbackRef = `CG-P-${phone.slice(-4)}`;
   const newPartner: UserProfile = {
     id: `partner-${Date.now()}`,
@@ -435,9 +408,7 @@ export const registerPartnerApi = async (
 
   return {
     success: true,
-    message: regRes.success
-      ? 'Registration initiated. Verification OTP sent to mobile.'
-      : 'Registration submitted for partner verification.',
+    message: 'Registration initiated. Verification OTP sent to mobile.',
     user: newPartner,
     data: newPartner,
   };

@@ -19,21 +19,27 @@ import Icon from '../../components/Icon';
 import UploadPickerModal, { PickedFile } from '../../components/UploadPickerModal';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import authService from '../../services/authService';
-import profileApi from '../../common/api/profileApi';
+import profileApi, {
+  CatalogCategory,
+  CatalogServiceArea,
+  CatalogSkill,
+} from '../../common/api/profileApi';
 import policiesApi, {
   OnboardingPolicyConsentItem,
   PersonPolicyItem,
 } from '../../common/api/policiesApi';
 import showNotification from '../../common/utils/notification';
 import { useAuth } from '../../context/AuthContext';
+import { useModule } from '../../context/ModuleContext';
 
-const TOTAL_STEPS = 4;
+const TOTAL_STEPS = 5;
 
 const PartnerRegistrationScreen = () => {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
-  const { updateUser } = useAuth();
+  const { login, updateUser } = useAuth();
+  const { setActiveModule } = useModule();
   const initialMobile = route?.params?.mobile || '';
   const regToken = route?.params?.registrationToken || '';
   const scrollViewRef = useRef<any>(null);
@@ -45,6 +51,7 @@ const PartnerRegistrationScreen = () => {
 
   // OTP Verification Modal State (between Step 1 & Step 2)
   const registrationTokenRef = useRef<string>(regToken || '');
+  const completedSessionRef = useRef<{ token?: string; user?: any } | null>(null);
   const [serverMockOtp, setServerMockOtp] = useState<string | null>(null);
   const [otpModalVisible, setOtpModalVisible] = useState(false);
   const [otpDigits, setOtpDigits] = useState(['', '', '', '', '']);
@@ -53,11 +60,19 @@ const PartnerRegistrationScreen = () => {
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
   const [isMobileVerified, setIsMobileVerified] = useState(false);
 
-  // Policy Reading & Consent State (required before registration & OTP flow)
+  // Policy Reading & Consent State (required on last registration screen before final submit)
   const [policies, setPolicies] = useState<PersonPolicyItem[]>([]);
   const [hasReadPolicies, setHasReadPolicies] = useState(false);
   const [policyAccepted, setPolicyAccepted] = useState(false);
   const [policyModalVisible, setPolicyModalVisible] = useState(false);
+
+  // Step 5 Work & Areas Catalog State (matching Admin Panel 5/5 onboarding)
+  const [catalogCategories, setCatalogCategories] = useState<CatalogCategory[]>([]);
+  const [catalogSkills, setCatalogSkills] = useState<CatalogSkill[]>([]);
+  const [catalogAreas, setCatalogAreas] = useState<CatalogServiceArea[]>([]);
+  const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>([]);
+  const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
+  const [selectedAreaIds, setSelectedAreaIds] = useState<string[]>([]);
 
   useEffect(() => {
     let mounted = true;
@@ -69,6 +84,18 @@ const PartnerRegistrationScreen = () => {
         setPolicies(list);
       })
       .catch(() => {});
+
+    Promise.all([
+      profileApi.getCatalogCategories().catch(() => ({ success: false, data: [] })),
+      profileApi.getCatalogSkills().catch(() => ({ success: false, data: [] })),
+      profileApi.getCatalogServiceAreas().catch(() => ({ success: false, data: [] })),
+    ]).then(([catRes, skillRes, areaRes]) => {
+      if (!mounted) return;
+      if (catRes.success && Array.isArray(catRes.data)) setCatalogCategories(catRes.data);
+      if (skillRes.success && Array.isArray(skillRes.data)) setCatalogSkills(skillRes.data);
+      if (areaRes.success && Array.isArray(areaRes.data)) setCatalogAreas(areaRes.data);
+    });
+
     return () => {
       mounted = false;
     };
@@ -95,7 +122,9 @@ const PartnerRegistrationScreen = () => {
     mobile: initialMobile ? (initialMobile.startsWith('+91') ? initialMobile : `+91 ${initialMobile}`) : '',
     email: '',
     address: '',
+    addressLine2: '',
     city: 'Bengaluru',
+    state: 'Karnataka',
     pincode: '',
     experienceYears: '1',
     docType1: 'Aadhaar Card',
@@ -190,17 +219,6 @@ const PartnerRegistrationScreen = () => {
     const cleanDigits = formData.mobile.replace(/[^0-9]/g, '').slice(-10);
     if (cleanDigits.length !== 10) {
       showNotification('Please enter a valid 10-digit mobile number');
-      return;
-    }
-
-    if (!hasReadPolicies || !policyAccepted) {
-      showNotification(
-        'Please read the Terms & Policies and tick the checkbox to continue',
-        'warning',
-      );
-      if (!hasReadPolicies) {
-        setPolicyModalVisible(true);
-      }
       return;
     }
 
@@ -342,6 +360,10 @@ const PartnerRegistrationScreen = () => {
         );
         if (session.token) {
           await authService.saveToken(session.token);
+          completedSessionRef.current = {
+            token: session.token,
+            user: session.user,
+          };
         }
       } catch (err) {
         console.warn('[PartnerRegistration] completeRegistration non-fatal warning:', err);
@@ -353,6 +375,23 @@ const PartnerRegistrationScreen = () => {
 
     if (currentStep === 3) {
       setCurrentStep(4);
+      return;
+    }
+
+    if (currentStep === 4) {
+      if (!formData.accountHolderName.trim()) {
+        showNotification('Please enter account holder name');
+        return;
+      }
+      if (!formData.accountNumber.trim()) {
+        showNotification('Please enter bank account number');
+        return;
+      }
+      if (!formData.ifscCode.trim()) {
+        showNotification('Please enter IFSC code');
+        return;
+      }
+      setCurrentStep(5);
       return;
     }
   };
@@ -393,16 +432,22 @@ const PartnerRegistrationScreen = () => {
    */
   const handleSubmit = async () => {
     Keyboard.dismiss();
-    if (!formData.accountHolderName.trim()) {
-      showNotification('Please enter account holder name');
+    if (catalogSkills.length > 0 && selectedSkills.length === 0) {
+      showNotification('Please select at least one skill', 'warning');
       return;
     }
-    if (!formData.accountNumber.trim()) {
-      showNotification('Please enter bank account number');
+    if (catalogAreas.length > 0 && selectedAreaIds.length === 0) {
+      showNotification('Please select at least one service area', 'warning');
       return;
     }
-    if (!formData.ifscCode.trim()) {
-      showNotification('Please enter IFSC code');
+    if (!hasReadPolicies || !policyAccepted) {
+      showNotification(
+        'Please read the Terms & Policies and tick the checkbox to submit',
+        'warning',
+      );
+      if (!hasReadPolicies) {
+        setPolicyModalVisible(true);
+      }
       return;
     }
 
@@ -425,8 +470,10 @@ const PartnerRegistrationScreen = () => {
     try {
       await profileApi.updateAddress({
         addressLine1: formData.address || 'Address',
+        addressLine2: formData.addressLine2 || undefined,
+        area: formData.addressLine2 || undefined,
         city: formData.city || 'Bengaluru',
-        state: 'Karnataka',
+        state: formData.state || 'Karnataka',
         pincode: formData.pincode || '560001',
         experienceInYears: parseInt(formData.experienceYears, 10) || 1,
       });
@@ -492,22 +539,49 @@ const PartnerRegistrationScreen = () => {
       console.warn('[PartnerRegistration] updateBankDetails non-fatal warning:', err);
     }
 
-    // 5. Update Work Selection (Skills & Hub)
+    // 5. Update Work Selection (Categories, Skills & Service Areas)
     try {
       await profileApi.updateWorkSelection({
-        skills: ['CCTV & LAN Cabling Service', 'Power Socket & Switch Installation'],
-        serviceAreaIds: ['43712e4a-17d0-49b3-946a-fcce65e865fb'],
+        skills:
+          selectedSkills.length > 0
+            ? selectedSkills
+            : catalogSkills.slice(0, 2).map(s => s.name),
+        serviceCategoryIds:
+          selectedCategoryIds.length > 0 ? selectedCategoryIds : undefined,
+        serviceAreaIds:
+          selectedAreaIds.length > 0
+            ? selectedAreaIds
+            : catalogAreas.length > 0
+              ? [catalogAreas[0].id]
+              : [],
       });
     } catch (e) {
       console.warn('work-selection warning:', e);
     }
 
-    // 6. Submit complete onboarding to backend for administrative review
+    // 6. Record DPDP Policy Consent Acceptance for published policies
+    if (policies.length > 0) {
+      await Promise.allSettled(
+        policies.map(p =>
+          policiesApi.acceptPolicy(p.slug, {
+            policyVersionId: p.policyVersionId || p.versionId,
+            acceptanceType: 'INITIAL_ONBOARDING',
+            consentText:
+              p.consentText || `I have read and agree to the ${p.title}`,
+            source: 'PERSON_APP_ANDROID',
+          }),
+        ),
+      );
+    }
+
+    // 7. Submit complete onboarding to backend for administrative review
     try {
       await profileApi.submitOnboarding();
     } catch (err) {
       console.warn('[PartnerRegistration] submitOnboarding non-fatal warning:', err);
     }
+
+    await setActiveModule('service');
 
     try {
       if (formData.fullName.trim()) {
@@ -548,7 +622,7 @@ const PartnerRegistrationScreen = () => {
         <Text className="text-xs text-slate-400">* Required</Text>
       </View>
       <View className="flex-row gap-2">
-        {[1, 2, 3, 4].map(step => (
+        {[1, 2, 3, 4, 5].map(step => (
           <View
             key={step}
             className={`flex-1 h-1 rounded-full ${
@@ -631,53 +705,6 @@ const PartnerRegistrationScreen = () => {
           keyboardType="email-address"
         />
       </View>
-
-      {/* Required Policy Reading & Consent Checkbox */}
-      <View className="bg-emerald-50/60 border border-emerald-200 rounded-2xl p-3.5 mb-2">
-        <View className="flex-row items-start">
-          <TouchableOpacity
-            activeOpacity={0.7}
-            onPress={() => {
-              if (!hasReadPolicies) {
-                showNotification('Please read the Terms & Policies first', 'info');
-                setPolicyModalVisible(true);
-                return;
-              }
-              setPolicyAccepted(prev => !prev);
-            }}
-            className="mr-3 mt-0.5">
-            <View
-              className={`w-5 h-5 rounded-md border items-center justify-center ${
-                policyAccepted
-                  ? 'bg-brand-green border-brand-green'
-                  : 'bg-white border-slate-400'
-              }`}>
-              {policyAccepted && <Icon name="check" size={14} color="#FFFFFF" />}
-            </View>
-          </TouchableOpacity>
-
-          <View className="flex-1">
-            <Text className="text-xs text-slate-700 leading-5">
-              I have read and agree to the{' '}
-              <Text
-                onPress={() => setPolicyModalVisible(true)}
-                className="font-bold text-brand-green underline">
-                Partner Terms &amp; Privacy Policy
-              </Text>
-              {' '}*
-            </Text>
-            <TouchableOpacity
-              activeOpacity={0.7}
-              onPress={() => setPolicyModalVisible(true)}
-              className="mt-1.5 self-start flex-row items-center">
-              <Icon name="file-document-outline" size={14} color="#07522C" style={{ marginRight: 4 }} />
-              <Text className="text-[11px] font-bold text-brand-green">
-                {hasReadPolicies ? 'Read again' : 'Tap to read policy before accepting'}
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </View>
     </View>
   );
 
@@ -698,6 +725,17 @@ const PartnerRegistrationScreen = () => {
         />
       </View>
 
+      <Text className="text-xs font-semibold text-slate-700 mb-1.5">Address Line 2 / Area (optional)</Text>
+      <View className="border border-slate-300 rounded-xl px-3.5 h-12 bg-white mb-4 justify-center">
+        <TextInput
+          className="text-xs sm:text-sm text-slate-900 p-0"
+          value={formData.addressLine2}
+          onChangeText={v => updateField('addressLine2', v)}
+          placeholder="Locality, landmark, or area"
+          placeholderTextColor="#98A2B3"
+        />
+      </View>
+
       <Text className="text-xs font-semibold text-slate-700 mb-1.5">City *</Text>
       <View className="border border-slate-300 rounded-xl px-3.5 h-12 bg-white mb-4 justify-center">
         <TextInput
@@ -705,6 +743,17 @@ const PartnerRegistrationScreen = () => {
           value={formData.city}
           onChangeText={v => updateField('city', v)}
           placeholder="City"
+          placeholderTextColor="#98A2B3"
+        />
+      </View>
+
+      <Text className="text-xs font-semibold text-slate-700 mb-1.5">State *</Text>
+      <View className="border border-slate-300 rounded-xl px-3.5 h-12 bg-white mb-4 justify-center">
+        <TextInput
+          className="text-xs sm:text-sm text-slate-900 p-0"
+          value={formData.state}
+          onChangeText={v => updateField('state', v)}
+          placeholder="State"
           placeholderTextColor="#98A2B3"
         />
       </View>
@@ -905,6 +954,171 @@ const PartnerRegistrationScreen = () => {
     </View>
   );
 
+  const toggleItem = (
+    list: string[],
+    setter: React.Dispatch<React.SetStateAction<string[]>>,
+    val: string,
+  ) => {
+    setter(list.includes(val) ? list.filter(x => x !== val) : [...list, val]);
+  };
+
+  // Render Step 5: Work & Areas + Policy Consent (Last Screen)
+  const renderStep5 = () => (
+    <View>
+      <Text className="text-base sm:text-lg font-bold text-slate-900 mb-1">
+        Work &amp; Service Areas
+      </Text>
+      <Text className="text-xs text-slate-500 mb-4">
+        Select your service categories, skills, and operating areas.
+      </Text>
+
+      {/* Service Categories */}
+      {catalogCategories.length > 0 && (
+        <View className="mb-4">
+          <Text className="text-xs font-semibold text-slate-700 mb-2">
+            Categories ({selectedCategoryIds.length} selected)
+          </Text>
+          <View className="flex-row flex-wrap gap-2">
+            {catalogCategories.map(cat => {
+              const active = selectedCategoryIds.includes(cat.id);
+              return (
+                <TouchableOpacity
+                  key={cat.id}
+                  activeOpacity={0.8}
+                  onPress={() =>
+                    toggleItem(selectedCategoryIds, setSelectedCategoryIds, cat.id)
+                  }
+                  className={`px-3 py-1.5 rounded-full border ${
+                    active
+                      ? 'bg-brand-green border-brand-green'
+                      : 'bg-white border-slate-300'
+                  }`}>
+                  <Text
+                    className={`text-xs font-semibold ${
+                      active ? 'text-white' : 'text-slate-700'
+                    }`}>
+                    {cat.name}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
+      )}
+
+      {/* Skills / Services */}
+      <View className="mb-4">
+        <Text className="text-xs font-semibold text-slate-700 mb-2">
+          Skills / Services * ({selectedSkills.length} selected)
+        </Text>
+        <View className="flex-row flex-wrap gap-2">
+          {catalogSkills.map(sk => {
+            const active = selectedSkills.includes(sk.name);
+            return (
+              <TouchableOpacity
+                key={sk.id}
+                activeOpacity={0.8}
+                onPress={() => toggleItem(selectedSkills, setSelectedSkills, sk.name)}
+                className={`px-3 py-1.5 rounded-full border ${
+                  active
+                    ? 'bg-brand-green border-brand-green'
+                    : 'bg-white border-slate-300'
+                }`}>
+                <Text
+                  className={`text-xs font-semibold ${
+                    active ? 'text-white' : 'text-slate-700'
+                  }`}>
+                  {sk.name}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      </View>
+
+      {/* Operating Service Areas */}
+      {catalogAreas.length > 0 && (
+        <View className="mb-5">
+          <Text className="text-xs font-semibold text-slate-700 mb-2">
+            Service Areas * ({selectedAreaIds.length} selected)
+          </Text>
+          <View className="flex-row flex-wrap gap-2">
+            {catalogAreas.map(area => {
+              const active = selectedAreaIds.includes(area.id);
+              return (
+                <TouchableOpacity
+                  key={area.id}
+                  activeOpacity={0.8}
+                  onPress={() =>
+                    toggleItem(selectedAreaIds, setSelectedAreaIds, area.id)
+                  }
+                  className={`px-3 py-1.5 rounded-full border ${
+                    active
+                      ? 'bg-brand-green border-brand-green'
+                      : 'bg-white border-slate-300'
+                  }`}>
+                  <Text
+                    className={`text-xs font-semibold ${
+                      active ? 'text-white' : 'text-slate-700'
+                    }`}>
+                    {area.name}{area.city ? ` (${area.city})` : ''}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
+      )}
+
+      {/* Required Policy Reading & Consent Checkbox (Last Registration Screen) */}
+      <View className="bg-emerald-50/60 border border-emerald-200 rounded-2xl p-3.5 mb-2">
+        <View className="flex-row items-start">
+          <TouchableOpacity
+            activeOpacity={0.7}
+            onPress={() => {
+              if (!hasReadPolicies) {
+                showNotification('Please read the Terms & Policies first', 'info');
+                setPolicyModalVisible(true);
+                return;
+              }
+              setPolicyAccepted(prev => !prev);
+            }}
+            className="mr-3 mt-0.5">
+            <View
+              className={`w-5 h-5 rounded-md border items-center justify-center ${
+                policyAccepted
+                  ? 'bg-brand-green border-brand-green'
+                  : 'bg-white border-slate-400'
+              }`}>
+              {policyAccepted && <Icon name="check" size={14} color="#FFFFFF" />}
+            </View>
+          </TouchableOpacity>
+
+          <View className="flex-1">
+            <Text className="text-xs text-slate-700 leading-5">
+              {policies[0]?.consentText || 'I have read and agree to the'}{' '}
+              <Text
+                onPress={() => setPolicyModalVisible(true)}
+                className="font-bold text-brand-green underline">
+                Partner Terms &amp; Privacy Policy
+              </Text>
+              {' '}*
+            </Text>
+            <TouchableOpacity
+              activeOpacity={0.7}
+              onPress={() => setPolicyModalVisible(true)}
+              className="mt-1.5 self-start flex-row items-center">
+              <Icon name="file-document-outline" size={14} color="#07522C" style={{ marginRight: 4 }} />
+              <Text className="text-[11px] font-bold text-brand-green">
+                {hasReadPolicies ? 'Read policy again' : 'Tap to read policy before accepting'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+    </View>
+  );
+
   // Render Submitted / Success Screen
   if (isSubmitted) {
     return (
@@ -950,13 +1164,34 @@ const PartnerRegistrationScreen = () => {
           </View>
         </View>
 
-        {/* Back to Login Button */}
+        {/* Continue to Service Module Button */}
         <View className="p-4 bg-white border-t border-slate-100">
           <TouchableOpacity
             className="w-full h-12 bg-brand-green rounded-xl items-center justify-center shadow-md shadow-brand-green/20"
             activeOpacity={0.88}
-            onPress={() => navigation.navigate('Login')}>
-            <Text className="text-white text-[15px] font-bold">Back to Login</Text>
+            onPress={async () => {
+              await setActiveModule('service');
+              const savedToken =
+                completedSessionRef.current?.token || (await authService.getToken());
+              const savedUser = completedSessionRef.current?.user;
+              if (savedToken && savedUser) {
+                await login(savedToken, savedUser);
+                navigation.reset({
+                  index: 0,
+                  routes: [{ name: 'Home' }],
+                });
+              } else if (savedToken) {
+                navigation.reset({
+                  index: 0,
+                  routes: [{ name: 'Home' }],
+                });
+              } else {
+                navigation.navigate('Login');
+              }
+            }}>
+            <Text className="text-white text-[15px] font-bold">
+              Go to Service Dashboard
+            </Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -992,6 +1227,7 @@ const PartnerRegistrationScreen = () => {
           {currentStep === 2 && renderStep2()}
           {currentStep === 3 && renderStep3()}
           {currentStep === 4 && renderStep4()}
+          {currentStep === 5 && renderStep5()}
         </ScrollView>
       </KeyboardAvoidingView>
 
@@ -999,7 +1235,7 @@ const PartnerRegistrationScreen = () => {
       <View
         className="p-4 bg-white border-t border-slate-100"
         style={{ elevation: 25, zIndex: 100 }}>
-        {currentStep < 4 ? (
+        {currentStep < 5 ? (
           <View key="action-bar-steps-1-3" className="flex-row gap-3">
             <TouchableOpacity
               activeOpacity={0.7}

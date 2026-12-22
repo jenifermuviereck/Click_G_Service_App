@@ -31,6 +31,7 @@ const PersonalDetailsScreen = () => {
   const [address, setAddress] = useState('');
   const [area, setArea] = useState('');
   const [city, setCity] = useState(user?.city || '');
+  const [stateName, setStateName] = useState('Karnataka');
   const [pincode, setPincode] = useState('');
   const [experienceYears, setExperienceYears] = useState('');
   const [profilePhoto, setProfilePhoto] = useState<string | null>(null);
@@ -48,6 +49,7 @@ const PersonalDetailsScreen = () => {
           setFullName(p.fullName || user?.name || '');
           setEmail(p.email || user?.email || '');
           setCity(p.address?.city || user?.city || '');
+          setStateName(p.address?.state || 'Karnataka');
           setAddress(p.address?.addressLine1 || '');
           setArea(p.address?.area || p.address?.addressLine2 || '');
           setPincode(p.address?.pincode || '');
@@ -107,12 +109,13 @@ const PersonalDetailsScreen = () => {
       });
 
       // 3. Update residential address & experience
-      if (address.trim() || area.trim() || city.trim() || pincode.trim() || experienceYears.trim()) {
+      if (address.trim() || area.trim() || city.trim() || stateName.trim() || pincode.trim() || experienceYears.trim()) {
         await profileApi.updateAddress({
           addressLine1: address.trim() || 'Address',
+          addressLine2: area.trim() || undefined,
           area: area.trim() || undefined,
           city: city.trim() || 'Bengaluru',
-          state: 'Karnataka',
+          state: stateName.trim() || 'Karnataka',
           pincode: pincode.trim() || '560001',
           experienceInYears: experienceYears.trim() ? parseInt(experienceYears.trim(), 10) : undefined,
         });
@@ -291,6 +294,18 @@ const PersonalDetailsScreen = () => {
               />
             </View>
           </View>
+        </View>
+
+        {/* State */}
+        <Text className="text-xs font-semibold text-slate-700 mb-1.5">State *</Text>
+        <View className="border border-slate-300 rounded-xl px-3.5 h-12 bg-white mb-4 justify-center">
+          <TextInput
+            className="text-xs sm:text-sm text-slate-900 p-0"
+            value={stateName}
+            onChangeText={setStateName}
+            placeholder="State"
+            placeholderTextColor="#98A2B3"
+          />
         </View>
 
         {/* Experience in Years */}
